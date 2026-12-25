@@ -5,6 +5,8 @@ import random
 
 from game.settings import ROWS, COLS
 
+FLIGHT = {"bolt": 1, "orb": 2}      # Rows a turn
+
 
 class Kind:
     def __init__(self, name, hp, every, score, gold, act, text, strike=1, radius=7.0, cost=1, sprite=None):
@@ -54,8 +56,8 @@ def _Archer(monster, turns):
 
 
 def _Projectile(monster, turns):
-    """Flies two rows, passing over anything in the way."""
-    row = monster.row + 2
+    """Flies straight down, passing over anything in the way."""
+    row = monster.row + FLIGHT[monster.kindName]
     while row < ROWS and not turns.IsFree(monster.col, row):
         row += 1
     if row >= ROWS:
@@ -98,7 +100,7 @@ KINDS = {
     "slime": Kind("Slime", 3, 2, 80, 2, _StepDown, "Slow. Splits in two when slain.", cost=2),
     "slimelet": Kind("Slimelet", 1, 2, 20, 1, _StepDown, "Half a slime.", radius=6.0),
     "archer": Kind("Archer", 2, 3, 90, 3, _Archer, "Stands still. Fires a bolt every 3 turns.", cost=2),
-    "bolt": Kind("Bolt", 1, 1, 10, 0, _Projectile, "Flies 2 rows a turn. Knock it out of the air!", radius=5.0),
+    "bolt": Kind("Bolt", 1, 1, 10, 0, _Projectile, "Flies down a row a turn. Any hit breaks it.", radius=5.0),
     "spider": Kind("Spider", 2, 1, 90, 3, _Spider, "Webs a flipper. The next press only cuts it free.", cost=2),
     "shielder": Kind("Shieldbearer", 2, 2, 110, 4, _StepDown,
                      "Blocks hits from below. Hit from above, or with charge.", cost=2),

@@ -94,7 +94,8 @@ class DungeonScene(SafeScene):
         if won:
             story = "Tiltazar bursts, and you are a hero again. Mostly round, but a hero."
         else:
-            story = f"Ended by {run.killedBy if run.killedBy.startswith('the') else 'a ' + run.killedBy}."
+            article = "" if run.killedBy.startswith("the") else "an " if run.killedBy[:1] in "AEIOU" else "a "
+            story = f"Ended by {article}{run.killedBy}."
         lines = pixelfont.Wrap(story, 190)
         relicRows = (len(run.relics) + 9) // 10
 
@@ -117,7 +118,7 @@ class DungeonScene(SafeScene):
                 y += 11
 
         top = len(lines) * 10 + 5 + len(rows) * 11 + 5 + relicRows * 18 + len(news) * 11 + 4
-        self.clock.paused = True
+        self.clock.paused = not won         # Confetti keeps falling behind a victory
         self.menu.Open(MenuComponent("FREE AT LAST" if won else "THE TOWER WINS",
                                      [Item("Climb again", self.Retry), Item("Main menu", self.ToTitle)],
                                      width=216, top=top, paint=Paint, titleColor=Pal.GOLD if won else Pal.RED))

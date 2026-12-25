@@ -56,7 +56,7 @@ class Ball:
     def __init__(self, x, y, vx=0.0, vy=0.0, radius=BALL_RADIUS):
         self.x, self.y, self.vx, self.vy = x, y, vx, vy
         self.radius = radius
-        self.onFlipper = 0.0                  # Seconds since it last touched a flipper
+        self.onFlipper = 1.0                  # Seconds since it last touched a flipper
 
 
 class Table:

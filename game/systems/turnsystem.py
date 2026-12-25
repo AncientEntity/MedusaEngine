@@ -7,7 +7,7 @@ from engine.ecs import EntitySystem, Scene
 from game import assets
 from game.audio import Sfx
 from game.components.gameplay import MonsterComponent, BossComponent
-from game.monsters import KINDS
+from game.monsters import KINDS, FLIGHT
 from game.pinball import Disc
 from game.settings import *
 
@@ -135,7 +135,7 @@ class TurnSystem(EntitySystem):
         if monster.isBoss or monster.frozen > 0:
             return False
         if monster.kindName in ("bolt", "orb"):
-            return monster.row + 2 >= ROWS
+            return monster.row + FLIGHT[monster.kindName] >= ROWS
         if monster.row + 1 < ROWS or monster.kindName in ("archer", "necro", "egg"):
             return False
         if monster.kindName in ("shroom", "spider"):
@@ -247,7 +247,7 @@ class TurnSystem(EntitySystem):
             Sfx("tilt")
         elif move in ("bolts", "orbs"):
             kindName = "bolt" if move == "bolts" else "orb"
-            for offset in (-2, 0, 2):
+            for offset in (-2, 0, 2) if boss.raging else (-2, 2):
                 self.Shoot(boss, kindName, max(0, min(COLS - 1, boss.col + offset)), boss.row + 2)
         elif busy < 9:
             kindName, count = {"summon": ("skeleton", 2), "eggs": ("egg", 2), "bats": ("bat", 2),

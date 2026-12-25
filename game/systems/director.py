@@ -195,6 +195,9 @@ class DirectorSystem(EntitySystem):
                 scene.fx.Banner("A QUIET CAMP", Pal.ORANGE, 2.0)
                 self._AddPedestal("meal", 72, 112, 0)
                 self._AddPedestal("toughen", 152, 112, 0)
+                self.phase = "reward"       # Doors open once one is taken
+                self.armed = False
+                return
             self._OpenDoors()
 
     # ------------------------------------------------------------ prizes
@@ -600,6 +603,9 @@ class DirectorSystem(EntitySystem):
             self._UpdateEnter(dt)
         elif self.phase in ("dead", "won"):
             self._timer -= scene.clock.realDt
+            if self.phase == "won" and random.random() < dt * 5:
+                scene.fx.Burst(random.randint(14, 210), random.randint(30, 300),
+                               random.choice((Pal.GOLD, Pal.TEAL, Pal.PINK, Pal.SKY)), 24, 130)
             if self._timer <= 0 and not self._endShown:
                 self._endShown = True
                 scene.ShowEnding(self.phase == "won")

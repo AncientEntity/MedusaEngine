@@ -68,8 +68,9 @@ class FxSystem(EntitySystem):
         width = pixelfont.Width(text, 2 if big else 1)
         x = Clamp(x, 10 + width / 2, TABLE_W - 10 - width / 2)
         for other in self._floats:              # Stack rather than overlap
-            if abs(other[0] - x) < 30 and abs(other[1] - y) < 9:
-                y = other[1] - 9
+            gap = 18 if big else 9
+            if abs(other[0] - x) < 30 and abs(other[1] - y) < gap:
+                y = other[1] - gap
         self._floats.append([x, y, text, color, 0.95, 2 if big else 1])
         del self._floats[:-14]
 
