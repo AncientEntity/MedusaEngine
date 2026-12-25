@@ -124,7 +124,7 @@ NIGHTS = [
           ["melt", "sardine", "melt", "melt"], 240, 115),
 
     Level("Blowing Smoke", "Make it somebody else's problem.",
-          [("ui_fan", "The fan moves smell to another room."),
+          [("ui_fan", "The fan sends smell next door, for a while."),
            ("dog_hound_walk0", "Hounds see badly and smell everything."),
            ("dish_fondue", "Fondue. It is worse than it sounds.")],
           """
@@ -146,7 +146,7 @@ NIGHTS = [
 """, [(1, 1, "tile"), (16, 1, "rug"), (1, 9, "wood"), (22, 9, "stone"), (1, 13, "stone"), (11, 13, "stone")],
           [("hound", False, [(4, 10), (13, 9), (19, 10), (12, 11)]),
            ("guard", False, [(25, 10), (26, 7), (18, 6), (18, 2), (26, 2)])],
-          ["melt", "fondue", "sardine", "fondue"], 300, 190),
+          ["melt", "fondue", "sardine", "fondue"], 280, 155),
 
     Level("Surf and Turf", "Two pans. One nose too many.",
           [("dish_steak", "Two stoves: cook here, distract there."),
@@ -168,14 +168,14 @@ NIGHTS = [
 #2.....H#L........L#........1#
 ##############################
 """, [(1, 1, "stone"), (6, 1, "tile"), (28, 1, "stone"), (1, 8, "wood"), (9, 8, "rug"), (20, 8, "wood")],
-          [("guard", False, [(6, 9), (2, 9), (2, 5), (3, 3), (8, 4), (8, 6)]),
+          [("guard", False, [(6, 9), (2, 9), (3, 6), (3, 3), (12, 3), (12, 6), (8, 6)]),
            ("yapper", False, [(12, 9), (17, 10), (22, 9), (26, 9), (22, 12)]),
            ("hound", True, [(14, 12)])],
-          ["steak", "sardine", "steak", "steak"], 310, 200),
+          ["steak", "sardine", "steak"], 280, 105),
 
     Level("Something Fishy", "Everybody's awake, and everybody's hungry.",
           [("dish_stew", "Three ingredients. Long cook. Plan it."),
-           ("ui_fan", "The fan is your best friend tonight.")],
+           ("ui_fan", "The fan is loud to start. Time it.")],
           """
 #W############################
 #......#......B......#1.H..H4#
@@ -196,14 +196,14 @@ NIGHTS = [
           [("hound", False, [(9, 9), (19, 9), (19, 12), (10, 12)]),
            ("guard", False, [(3, 7), (5, 2), (9, 2), (9, 6), (11, 9), (5, 10)]),
            ("yapper", False, [(23, 5), (24, 2), (27, 5), (26, 8)])],
-          ["stew", "melt", "fondue", "stew"], 330, 215),
+          ["stew", "melt", "fondue", "stew"], 320, 190),
 
     Level("Midnight Feast", "The big house. The whole pack. One perfect menu.",
           [("dish_feast", "The last supper. Cook it twice."),
            ("dog_yapper_walk0", "Every kind of dog. Good luck, chef.")],
           """
 ###############W##############
-#5.H.#......C.....C.....#H..6#
+#5.1.#......C.....C.....#H..6#
 #....#..................#....#
 #....d...S.....@.....S..d....#
 #....#...v..............#....#
@@ -222,11 +222,11 @@ NIGHTS = [
            ("hound", False, [(10, 9), (15, 9), (15, 12), (10, 12)]),
            ("yapper", False, [(19, 9), (24, 11), (27, 8), (27, 6), (26, 3), (22, 5), (20, 8)]),
            ("guard", True, [(23, 13)])],
-          ["feast", "steak", "feast"], 340, 220),
+          ["feast", "steak", "melt", "feast"], 330, 185),
 ]
 
 ENDLESS = Level("The All-Nighter", "Nine lives. No bedtime. Orders until dawn.",
-          [("ui_clock", "Every dish served pushes dawn back."),
+          [("ui_clock", "Each dish served pushes dawn back."),
            ("ui_life", "Nine lives. More dogs as you go.")],
           """
 ##############W###############
@@ -251,7 +251,7 @@ ENDLESS = Level("The All-Nighter", "Nine lives. No bedtime. Orders until dawn.",
            ("yapper", False, [(25, 8), (27, 5), (22, 5), (20, 6), (19, 8), (23, 9)]),
            ("guard", False, [(5, 13), (24, 13), (26, 11), (24, 8), (20, 8)]),
            ("hound", False, [(26, 13), (14, 13), (2, 13)])],
-          [], 120, 0, atOnce=3, lives=9, endless=True)
+          [], 150, 0, atOnce=3, lives=9, endless=True)
 
 # What the all-nighter orders, by how many dishes have been served: (from, dishes).
 ENDLESS_MENU = [

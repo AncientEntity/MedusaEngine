@@ -2,8 +2,7 @@
 import math
 
 from game.assets import Art
-from game.constants import AMBER, CREAM, INK, LIME, MIST, NIGHT, RED, SLATE, VIEW_W, NAVY
-from game.content.recipes import DISHES
+from game.constants import AMBER, CREAM, LIME, MIST, NIGHT, RED, SLATE, VIEW_W, NAVY
 from game.ui import text
 
 MIDDLE = VIEW_W // 2
@@ -53,9 +52,19 @@ REASONS = {"dawn": ("SUNRISE", "The household is up. So are you: up a tree."),
            "caught": ("THROWN OUT", "By the scruff, and without dessert.")}
 
 
+TIPS = {"dawn": ["Lids are safe but slow. Take them off when nobody's near.",
+                 "Fetch the next ingredient while the pan is busy.",
+                 "A dog that's asleep can't stop you cooking lid off."],
+        "caught": ["Shut a door behind you. Smell and sight both stop there.",
+                   "Watch the nose bubble: that dog has smelled dinner.",
+                   "Throw a hush puppy and he'll nap for half a minute.",
+                   "Dogs tire of a chase. Break line of sight, then hide.",
+                   "Never hide in a box with hot food. They can smell it."]}
+
+
 def DrawResult(canvas, menu, scene):
     night, result = scene.night, scene.night.result
-    text.Panel(canvas, (100, 26, 280, 160), NIGHT, AMBER if result["win"] else SLATE)
+    text.Panel(canvas, (90, 26, 300, 160), NIGHT, AMBER if result["win"] else SLATE)
     if scene.isEndless:
         title, words = "LAST ORDERS", REASONS[result["reason"]][1]
     elif result["win"]:
@@ -88,6 +97,10 @@ def DrawResult(canvas, menu, scene):
         text.Draw(canvas, label, (150, y + i * 13), MIST)
         text.Draw(canvas, value, (330, y + i * 13), CREAM, align=1)
     y += 46
+    if not result["win"]:
+        tips = TIPS[result["reason"]]
+        canvas.fill(NAVY, (110, 152, 260, 1))
+        text.Draw(canvas, tips[int(night.elapsed) % len(tips)], (MIDDLE, 163), LIME, align=0.5)
     count = Ease(menu.age, 0.4, 0.9)
     text.Draw(canvas, "Score", (150, y), AMBER)
     text.Draw(canvas, str(int(result["score"] * count)), (330, y), AMBER, align=1)

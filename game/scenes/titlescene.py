@@ -2,15 +2,12 @@
 import math
 import random
 
-from engine.components.rendering.spriterenderer import SpriteRenderer
-from engine.systems.renderer import RenderingSystem
 from engine.ecs import EntitySystem
 from engine.tools.platform import IsPlatformWeb
 from game import sound
 from game.assets import Art
-from game.constants import AMBER, CREAM, INK, LIME, MIST, NIGHT, SLATE, VIEW_H, VIEW_W, NAVY
+from game.constants import AMBER, CREAM, INK, LIME, MIST, NIGHT, SLATE, VIEW_H, VIEW_W
 from game.content.levels import NIGHTS
-from game.content.recipes import DISHES
 from game.savedata import COATS, save
 from game.scenes.jamscene import JamScene
 from game.systems.fxsystem import FxSystem
@@ -103,6 +100,10 @@ class TitleScene(JamScene):
     # ---- Nights ----
 
     def OpenNights(self):
+        if not save.paws:       # Nothing to choose from on a first visit
+            self.StartNight(0)
+            return
+
         def Step(direction):
             self.night = (self.night + direction) % len(NIGHTS)
         play = Button(lambda: "Sneak in" if self.night < save.unlocked else "Locked", self.PlayNight)

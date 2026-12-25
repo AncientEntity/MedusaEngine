@@ -52,8 +52,8 @@ class NightScene(JamScene):
         self.cat = None
         self.fanOn = False
         self.isIntro = True
-        self.servedFlash = 0.0
         self.announcement = None        # [words, age]
+        self.hasFocus = False
         self.resultMenu = None
         self.resultDelay = 0.0
         self.waitingDogs = []           # All-nighter dogs that haven't turned up yet
@@ -235,10 +235,10 @@ class NightScene(JamScene):
                                draw=lambda canvas, menu: DrawResult(canvas, menu, self))
 
     def Update(self):
-        if controls.Pressed(controls.PAUSE) and self.menus.current is None:
+        hadFocus, self.hasFocus = self.hasFocus, pygame.key.get_focused()
+        if self.menus.current is None and (controls.Pressed(controls.PAUSE) or (hadFocus and not self.hasFocus)):
             self.Pause()
         super().Update()
-        self.servedFlash = max(0.0, self.servedFlash - self.realDelta * 1.5)
         if self.announcement and not self.isPaused:
             self.announcement[1] += self.realDelta
             if self.announcement[1] > 2.6:

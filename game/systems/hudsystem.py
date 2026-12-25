@@ -7,8 +7,7 @@ from engine.ecs import EntitySystem, Scene
 from game.assets import Art
 from game.components.actors import DogComponent, ItemComponent
 from game.components.kitchen import StationComponent
-from game.constants import (HUD_H, VIEW_H, VIEW_W, AMBER, CREAM, INK, LIME, MIST, NAVY, NIGHT, ORANGE, RED, SLATE, WINE,
-                            TileCentre)
+from game.constants import HUD_H, VIEW_H, VIEW_W, AMBER, CREAM, INK, LIME, MIST, NAVY, NIGHT, ORANGE, RED, SLATE, WINE
 from game.content.recipes import DISHES
 from game.systems.nightsystem import LAST_CALL
 from game.ui import text

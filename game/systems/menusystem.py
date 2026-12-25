@@ -1,5 +1,4 @@
 """Menus, by keyboard or mouse. A scene opens one with menus.Open(Menu(...)), and they stack."""
-import math
 
 import pygame
 

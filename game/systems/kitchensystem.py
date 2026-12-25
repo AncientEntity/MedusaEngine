@@ -5,15 +5,17 @@ import random
 from engine.ecs import EntitySystem, Scene
 from game import sound
 from game.assets import Art
-from game.components.actors import CatComponent, DogComponent, ItemComponent
+from game.components.actors import DogComponent, ItemComponent
 from game.components.kitchen import DoorComponent, StationComponent
-from game.constants import (TILE, AMBER, CREAM, LIME, MINT, MIST, ORANGE, RED, SMOKE, TileCentre, TileAt)
+from game.constants import AMBER, CREAM, LIME, MINT, MIST, ORANGE, RED, SMOKE, TileCentre, TileAt
 from game.content.recipes import (DISHES, INGREDIENTS, CanAdd, BURN_DELAY, LID_SPEED, Item)
 
 CHOP_TIME = 1.7         # Seconds of holding the key
 CHOPS = 5
 NOISE_CHOP = 6          # Noise reaches this many tiles of walking
 NOISE_SCRUB = 4
+NOISE_FAN = 5
+FAN_TIME = 22.0         # It cuts out by itself after this many seconds
 REACH = 21
 
 
@@ -36,6 +38,10 @@ class KitchenSystem(EntitySystem):
             station.wobble = max(0.0, station.wobble - self.game.deltaTime * 4)
             if station.kind == "stove":
                 sizzle = max(sizzle, self.UpdateStove(currentScene, station))
+            elif station.isOn:
+                station.runTime -= self.game.deltaTime
+                if station.runTime <= 0:
+                    self.ToggleFan(currentScene, station)
             self.UpdateLook(currentScene, station)
         for door in currentScene.components[DoorComponent]:
             side = "v" if door.isVertical else "h"
@@ -170,7 +176,7 @@ class KitchenSystem(EntitySystem):
         if kind == "box":
             return Action("Hide", lambda: currentScene.EnterBox(station))
         if kind == "fan":
-            return Action("Fan off" if station.isOn else "Fan on", lambda: self.ToggleFan(currentScene, station))
+            return Action("Fan off" if station.isOn else "Fan on (loud)", lambda: self.ToggleFan(currentScene, station))
         if kind == "hatch":
             if held and held.isDish:
                 if currentScene.night.IsWanted(held.name):
@@ -236,7 +242,10 @@ class KitchenSystem(EntitySystem):
     def ToggleFan(self, currentScene, fan):
         fan.isOn = currentScene.fanOn = not fan.isOn
         fan.wobble = 1.0
+        fan.runTime = FAN_TIME
         sound.Play("fan_on" if fan.isOn else "fan_off", 0.7)
+        if fan.isOn:
+            currentScene.MakeNoise(TileAt(currentScene.cat.parentEntity.position), NOISE_FAN)
 
     def ToggleLid(self, currentScene, stove):
         stove.lid = not stove.lid

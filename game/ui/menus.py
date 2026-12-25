@@ -1,5 +1,4 @@
 """Menus that more than one scene uses."""
-from game import sound
 from game.assets import Art
 from game.constants import AMBER, CREAM, INK, LIME, MIST, NIGHT, SLATE, VIEW_W
 from game.savedata import save

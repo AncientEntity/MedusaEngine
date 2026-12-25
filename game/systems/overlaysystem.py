@@ -5,17 +5,18 @@ import pygame
 
 from engine.ecs import EntitySystem, Scene
 from game.assets import Art
-from game.components.actors import CatComponent, DogComponent, ItemComponent
+from game.components.actors import DogComponent, ItemComponent
 from game.components.kitchen import StationComponent
-from game.constants import (COLS, ROWS, TILE, HUD_H, MAP_X, MAP_Y, VIEW_H, VIEW_W, AMBER, CREAM, INK, LIME, MIST,
-                            NIGHT, ORANGE, RED, SLATE, SMOKE, TileAt, TileCentre)
+from game.constants import (COLS, ROWS, TILE, VIEW_H, VIEW_W, AMBER, CREAM, INK, LIME, MIST, NIGHT, ORANGE, RED,
+                            SLATE, TileAt, TileCentre)
 from game.systems.catsystem import CatSystem
 from game.systems.dogsystem import AWAKE
-from game.systems.kitchensystem import CHOP_TIME
-from game.systems.smellsystem import NOTICE, SmellSystem
+from game.systems.kitchensystem import CHOP_TIME, FAN_TIME
+from game.systems.smellsystem import NOTICE
 from game.ui import text
 
 RAYS = 14
+DAWN_GLOW = 40          # Seconds before dawn that the light starts to change
 OX, OY = VIEW_W // 2, VIEW_H // 2
 
 
@@ -50,7 +51,9 @@ class OverlaySystem(EntitySystem):
 
     def DrawGround(self, currentScene):
         canvas = currentScene.groundCanvas
-        canvas.fill((0, 0, 0, 0))
+        # The floor warms up as dawn gets close
+        dawn = max(0.0, min(1.0, 1 - currentScene.night.clock / DAWN_GLOW))
+        canvas.fill(ORANGE + (int(70 * dawn),))
         grid = currentScene.grid
 
         for dog in currentScene.components[DogComponent]:
@@ -88,6 +91,9 @@ class OverlaySystem(EntitySystem):
         for station in currentScene.components[StationComponent]:
             if station.kind == "stove" and station.contents:
                 self.DrawStove(currentScene, canvas, station)
+            elif station.isOn:
+                x, y = TileCentre(*station.tile)
+                self.Bar(canvas, x + OX, y + OY - 18, 16, station.runTime / FAN_TIME, LIME)
         for dog in currentScene.components[DogComponent]:
             self.DrawDogBubble(currentScene, canvas, dog)
         if not currentScene.isIntro and not currentScene.night.isOver:

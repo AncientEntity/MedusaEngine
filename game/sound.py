@@ -90,7 +90,7 @@ def Play(name, volume=1.0, position=None):
     if channel is None:
         return
     channel.play(_sounds[name])
-    volume *= save.soundVolume
+    volume *= save.soundVolume * 0.85     # Headroom, for when everything happens at once
     if position is None:
         channel.set_volume(volume)
     else:

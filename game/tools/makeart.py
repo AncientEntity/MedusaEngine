@@ -1,6 +1,5 @@
 """Draws every sprite and packs them into game/art/sprites.png, with the name map SpriteSheet reads.
 Needs Pillow. Run from the repo root: python game/tools/makeart.py"""
-import math
 import random
 
 from PIL import Image, ImageDraw

@@ -7,10 +7,10 @@ from game import sound
 from game.assets import Art
 from game.components.actors import CatComponent, DogComponent, ItemComponent
 from game.components.kitchen import DoorComponent, StationComponent
-from game.constants import TILE, AMBER, CREAM, LIME, MIST, RED, TileAt, TileCentre
+from game.constants import TILE, AMBER, LIME, MIST, RED, TileAt, TileCentre
 from game.content.recipes import DISHES
 from game.systems.kitchensystem import KitchenSystem
-from game.systems.smellsystem import NOTICE, SmellSystem
+from game.systems.smellsystem import NOTICE
 
 
 class Breed:

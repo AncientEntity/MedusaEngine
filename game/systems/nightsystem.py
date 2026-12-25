@@ -3,15 +3,14 @@ import random
 
 from engine.ecs import EntitySystem, Scene
 from game import sound
-from game.components.actors import DogComponent
-from game.constants import AMBER, LIME, MINT, RED, TileCentre
+from game.constants import AMBER, LIME, MINT, TileCentre
 from game.content.levels import ENDLESS_DOGS, ENDLESS_MENU
 from game.content.recipes import DISHES, Contains, DishFor
 from game.savedata import save
 
 LAST_CALL = 30          # Seconds left when the clock starts to hurry you
-ENDLESS_BONUS = 38      # Seconds each dish buys in the all-nighter
-ENDLESS_BONUS_MIN = 22
+ENDLESS_BONUS = 42      # Seconds each dish buys in the all-nighter
+ENDLESS_BONUS_MIN = 24
 
 
 class Ticket:
@@ -85,7 +84,6 @@ class NightSystem(EntitySystem):
         scene.fx.Ring(position, 30, AMBER)
         scene.fx.Shake(1.5)
         scene.HitStop(0.07)
-        scene.servedFlash = 1.0
         sound.Play("serve", 0.9)
         if self.level.endless:
             bonus = max(ENDLESS_BONUS_MIN, ENDLESS_BONUS - self.served) + (8 if points >= 220 else 0)

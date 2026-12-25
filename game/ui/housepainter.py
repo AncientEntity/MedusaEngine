@@ -4,7 +4,7 @@ import random
 import pygame
 
 from game.assets import Art
-from game.constants import COLS, ROWS, TILE, INK, INDIGO, NAVY, NIGHT
+from game.constants import COLS, ROWS, TILE
 
 WALL_TOP = (58, 54, 96)
 WALL_EDGE = (92, 88, 146)

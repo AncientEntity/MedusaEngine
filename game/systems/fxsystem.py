@@ -6,7 +6,7 @@ import pygame
 
 from engine.ecs import EntitySystem, Scene
 from engine.systems.renderer import RenderingSystem
-from game.constants import AMBER, CREAM, INK, LIME, MIST, SLATE, VIEW_H, VIEW_W, TileCentre
+from game.constants import CREAM, INK, LIME, MIST, VIEW_H, VIEW_W, TileCentre
 from game.ui import text
 
 

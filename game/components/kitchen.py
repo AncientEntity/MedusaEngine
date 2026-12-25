@@ -24,6 +24,7 @@ class StationComponent(Component):
 
         # Fan
         self.isOn = False
+        self.runTime = 0.0          # Seconds until it cuts out
 
     @property
     def dish(self):
