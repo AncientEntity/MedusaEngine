@@ -274,7 +274,6 @@ class KitchenSystem(EntitySystem):
         position = TileCentre(*stove.tile)
         stove.contents.append(cat.item.key)
         stove.over = 0.0
-        stove.lid = False
         cat.item = None
         stove.wobble = 1.0
         sound.Play("pan", 0.8, position)

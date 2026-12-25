@@ -283,9 +283,9 @@ def Food():
     Icon("cheese", lambda p: p.Poly(AMBER, (1, 7), (10, 2), (12, 6), (12, 12), (1, 12)).Poly((255, 226, 140), (1, 7), (10, 2), (12, 6))
          .Rect(4, 9, 2, 2, ORANGE).Rect(8, 8, 2, 2, ORANGE))
     Mini("cheese", lambda p: p.Poly(AMBER, (1, 5), (7, 1), (9, 4), (9, 9), (1, 9)).Px(ORANGE, (4, 6), (7, 7), (7, 5)))
-    Icon("steak", lambda p: p.Ell(1, 2, 11, 9, RED).Ell(3, 4, 11, 8, RED).Ell(3, 4, 6, 4, PINK).Ell(5, 5, 2, 2, CREAM)
-         .Line(CREAM, (3, 11), (11, 11)))
-    Mini("steak", lambda p: p.Ell(1, 1, 8, 7, RED).Ell(2, 3, 8, 6, RED).Ell(3, 3, 4, 3, PINK).Px(CREAM, (4, 4)))
+    Icon("steak", lambda p: p.Ell(1, 1, 12, 11, CREAM).Ell(2, 2, 10, 9, RED).Rect(5, 2, 2, 6, CREAM).Rect(5, 5, 5, 2, CREAM).Px(PINK, (3, 5), (3, 6), (8, 8), (9, 8))
+         .Line(TAN, (3, 12), (10, 12)))
+    Mini("steak", lambda p: p.Ell(1, 1, 9, 8, CREAM).Ell(2, 2, 7, 6, RED).Rect(4, 2, 1, 4, CREAM).Rect(4, 4, 3, 1, CREAM).Px(CREAM, (9, 8), (9, 9), (8, 9)))
     Icon("shroom", lambda p: p.Rect(5, 7, 4, 6, CREAM).Ell(1, 1, 12, 8, TAN).Rect(1, 6, 12, 1, BROWN).Rect(4, 3, 2, 2, SAND).Px(SAND, (9, 4)))
     Mini("shroom", lambda p: p.Rect(4, 5, 3, 5, CREAM).Ell(1, 1, 9, 6, TAN).Px(SAND, (3, 3), (6, 2)))
     Icon("shroom_cut", lambda p: p.Rect(3, 9, 3, 3, CREAM).Ell(0, 5, 8, 5, TAN).Ell(2, 6, 4, 3, CREAM)
@@ -598,30 +598,31 @@ def Title():
     p.image.alpha_composite(glow)
     p.Save("title_back")
 
-    body, dark, light = (78, 76, 124), (54, 52, 92), (128, 130, 178)
-    for f in range(3):
-        p = Pic(110, 96)
-        # Tail, body, then head
-        tip = (6 + f * 4, 34 - f * 3)
-        p.Line(dark, (28, 84), (10, 78), (6, 58), tip, width=6).Ell(tip[0] - 3, tip[1] - 3, 7, 7, dark)
-        p.Ell(18, 46, 46, 50, body).Rect(18, 74, 46, 16, body).Ell(34, 56, 26, 32, light)
-        p.Rect(24, 86, 14, 5, light).Rect(46, 86, 14, 5, light)
-        p.Poly(body, (20, 24), (19, 6), (36, 18)).Poly(PINK, (23, 20), (22, 11), (31, 18)).Poly(body, (50, 18), (66, 6), (66, 26)).Poly(PINK, (55, 18), (63, 11), (63, 21))
-        p.Ell(17, 14, 52, 38, body).Ell(32, 32, 26, 17, light)
-        p.Rect(24, 50, 38, 7, RED).Rect(24, 55, 38, 2, WINE).Ell(41, 54, 7, 7, AMBER)
-        if f == 1:
-            p.Ell(26, 26, 11, 12, AMBER).Ell(48, 26, 11, 12, AMBER).Rect(32, 26, 4, 12, INK).Rect(54, 26, 4, 12, INK).Px(WHITE, (31, 28), (53, 28), (30, 28), (52, 28))
-        else:
-            p.Ell(26, 26, 11, 12, AMBER).Ell(48, 26, 11, 12, AMBER).Rect(33, 26, 3, 12, INK).Rect(55, 26, 3, 12, INK)
-            p.Rect(26, 25, 11, 4, body).Rect(48, 25, 11, 4, body)
-        p.Poly(PINK, (42, 36), (48, 36), (45, 39)).Line(INK, (45, 39), (45, 41)).Line(INK, (40, 42), (45, 41), (50, 42))
-        # Chef's hat
-        p.Ell(18, 0, 22, 15, WHITE).Ell(30, -5, 26, 19, WHITE).Ell(46, 0, 20, 15, WHITE).Rect(24, 8, 38, 11, WHITE).Rect(24, 16, 38, 3, MIST)
-        # A paw with a spatula, reaching for the pan
-        lift = f
-        p.Line(body, (60, 66), (74, 62 - lift), width=8).Ell(70, 57 - lift, 10, 9, light)
-        p.Line((190, 150, 110), (76, 62 - lift), (92, 48 - lift), width=3).Poly(MIST, (90, 50 - lift), (98, 38 - lift), (106, 44 - lift), (97, 54 - lift))
-        p.Outline().Save(f"title_cat{f}")
+    for c, (body, dark, light, eye) in enumerate(COATS):
+        for f in range(3):
+            p = Pic(110, 96)
+            # Tail, body, then head
+            tip = (6 + f * 4, 34 - f * 3)
+            p.Line(dark, (28, 84), (10, 78), (6, 58), tip, width=6).Ell(tip[0] - 3, tip[1] - 3, 7, 7, dark)
+            p.Ell(18, 46, 46, 50, body).Rect(18, 74, 46, 16, body).Ell(34, 56, 26, 32, light)
+            p.Rect(24, 86, 14, 5, light).Rect(46, 86, 14, 5, light)
+            ears = dark if c == 3 else body
+            p.Poly(ears, (20, 24), (19, 6), (36, 18)).Poly(PINK, (23, 20), (22, 11), (31, 18)).Poly(ears, (50, 18), (66, 6), (66, 26)).Poly(PINK, (55, 18), (63, 11), (63, 21))
+            p.Ell(17, 14, 52, 38, body).Ell(32, 32, 26, 17, light)
+            p.Rect(24, 50, 38, 7, RED).Rect(24, 55, 38, 2, WINE).Ell(41, 54, 7, 7, AMBER)
+            if f == 1:
+                p.Ell(26, 26, 11, 12, eye).Ell(48, 26, 11, 12, eye).Rect(32, 26, 4, 12, INK).Rect(54, 26, 4, 12, INK).Px(WHITE, (31, 28), (53, 28), (30, 28), (52, 28))
+            else:
+                p.Ell(26, 26, 11, 12, eye).Ell(48, 26, 11, 12, eye).Rect(33, 26, 3, 12, INK).Rect(55, 26, 3, 12, INK)
+                p.Rect(26, 25, 11, 4, body).Rect(48, 25, 11, 4, body)
+            p.Poly(PINK, (42, 36), (48, 36), (45, 39)).Line(INK, (45, 39), (45, 41)).Line(INK, (40, 42), (45, 41), (50, 42))
+            # Chef's hat
+            p.Ell(18, 0, 22, 15, WHITE).Ell(30, -5, 26, 19, WHITE).Ell(46, 0, 20, 15, WHITE).Rect(24, 8, 38, 11, WHITE).Rect(24, 16, 38, 3, MIST)
+            # A paw with a spatula, reaching for the pan
+            lift = f
+            p.Line(body, (60, 66), (74, 62 - lift), width=8).Ell(70, 57 - lift, 10, 9, light)
+            p.Line((190, 150, 110), (76, 62 - lift), (92, 48 - lift), width=3).Poly(MIST, (90, 50 - lift), (98, 38 - lift), (106, 44 - lift), (97, 54 - lift))
+            p.Outline().Save(f"title_cat{c}_{f}")
 
     for f in range(2):
         coat, dark, light = (170, 142, 128), (120, 92, 92), (240, 222, 200)

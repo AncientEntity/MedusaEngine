@@ -71,7 +71,6 @@ class MenuSystem(EntitySystem):
         self.stack = []
         self.lastMouse = None
         self.wasDown = True         # Ignore a button already held when the scene starts
-        self.isDrawn = False
         self.openedFrame = False
         self.repeat = 0.0
 
@@ -103,9 +102,7 @@ class MenuSystem(EntitySystem):
     def Update(self, currentScene : Scene):
         menu = self.current
         if menu is None:
-            if self.isDrawn:
-                currentScene.menuCanvas.fill((0, 0, 0, 0))
-                self.isDrawn = False
+            currentScene.ShowCanvas("Menu Canvas", False)
             self.wasDown = Input.MouseButtonPressed(0)
             return
         menu.age += currentScene.realDelta
@@ -187,7 +184,7 @@ class MenuSystem(EntitySystem):
     def Draw(self, currentScene, menu):
         canvas = currentScene.menuCanvas
         canvas.fill((8, 8, 20, menu.dim))
-        self.isDrawn = True
+        currentScene.ShowCanvas("Menu Canvas", True)
         if menu.draw:
             menu.draw(canvas, menu)
         box, rects = self.Rects(menu)

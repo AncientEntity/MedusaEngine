@@ -36,10 +36,11 @@ class WipeSystem(EntitySystem):
         if self.amount >= 1:
             self.amount = 1.0
             if not self.wasClear:
-                canvas.fill((0, 0, 0, 0))
+                currentScene.ShowCanvas("Wipe Canvas", False)
                 self.wasClear = True
             return
         self.wasClear = False
+        currentScene.ShowCanvas("Wipe Canvas", True)
         canvas.fill(BLACK)
         if self.amount > 0:
             radius = FULL * self.amount ** 1.6

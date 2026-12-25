@@ -40,7 +40,7 @@ class StationComponent(Component):
     def Smell(self):
         if not self.contents:
             return 0.0
-        strength = 2.2 if self.isBurnt else (DISHES[self.dish].smell if self.dish else 0.8)
+        strength = 2.2 if self.isBurnt else (DISHES[self.dish].smell if self.dish else 0.6)
         return strength * (LID_SMELL if self.lid else 1.0)
 
     def BurnFraction(self):

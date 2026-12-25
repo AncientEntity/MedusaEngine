@@ -58,7 +58,7 @@ class HudSystem(EntitySystem):
             canvas.blit(Art("ui_life" if i < night.lives else "ui_life_gone"), (5 + i * 15 + shake, 8))
 
     def DrawTickets(self, currentScene, canvas, night):
-        x = 56
+        x = edge = 56
         held = currentScene.cat.item
         for ticket in night.tickets:
             width = TicketWidth(ticket.dish)
@@ -71,6 +71,7 @@ class HudSystem(EntitySystem):
             else:
                 x += width + 4
             left = round(at)
+            edge = left + width
             isHeld = held is not None and held.isDish and held.name == ticket.dish
             pygame.draw.rect(canvas, AMBER if isHeld or ticket.servedTimer is not None else SLATE, (left - 1, y - 1, width + 2, 26),
                              border_radius=2)
@@ -84,7 +85,7 @@ class HudSystem(EntitySystem):
                     canvas.blit(Art("ui_knife"), (left + 23 + i * 11, y + 14))
         waiting = len(night.queue)
         if waiting:
-            text.Draw(canvas, f"+{waiting} more", (x + 2, 10), MIST)
+            text.Draw(canvas, f"+{waiting} more", (max(x, edge + 4) + 2, 10), MIST)
         for ticket in list(self.ticketX):
             if ticket not in night.tickets:
                 del self.ticketX[ticket]
@@ -108,7 +109,7 @@ class HudSystem(EntitySystem):
         if night.level.endless:
             text.Draw(canvas, str(night.score), (x, 3), AMBER)
         else:
-            text.Draw(canvas, "Dawn", (x, 3), MIST)
+            text.Draw(canvas, "Dawn in", (x, 3), MIST)
 
     # ---- Coaching ----
 

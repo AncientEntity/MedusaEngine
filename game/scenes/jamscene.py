@@ -23,6 +23,7 @@ class JamScene(Scene):
         self.systems = []
         self.pausable = []
 
+        self.canvasRenderers = {}
         self.isPaused = False
         self.realDelta = 0.0    # The frame's real length. deltaTime is 0 while paused or in a hit stop.
         self.time = 0.0         # Seconds of unpaused play
@@ -34,7 +35,12 @@ class JamScene(Scene):
         renderer = SpriteRenderer(None, drawOrder, screenSpace)
         renderer.sprite = surface   # A bare surface, so drawing on it shows without rebuilding a Sprite.
         self.CreateEntity(name, list(position), [renderer])
+        self.canvasRenderers[name] = renderer
         return surface
+
+    def ShowCanvas(self, name, isShown):
+        """Hide a canvas while it's empty. Blending a whole screen of nothing isn't free."""
+        self.canvasRenderers[name].enabled = isShown
 
     def Init(self):
         sound.Start()

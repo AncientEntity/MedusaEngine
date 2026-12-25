@@ -35,7 +35,7 @@ class TitleSystem(EntitySystem):
                 canvas.fill(CREAM if phase > 4 else SLATE, (x, y, 1, 1))
         canvas.blit(Art(f"title_dog{int(time * 1.1) % 2}"), (330, 158))
         tail = int(time * 2.2) % 4
-        canvas.blit(Art(f"title_cat{[0, 1, 2, 1][tail]}"), (20, 96))
+        canvas.blit(Art(f"title_cat{save.coat}_{[0, 1, 2, 1][tail]}"), (20, 96))
         for i in range(2):
             t = (time * 0.4 + i * 0.5) % 1
             text.Draw(canvas, "Z", (416 + t * 16, 152 - t * 26), MIST, scale=1 + i, alpha=int(255 * (1 - t)))
@@ -44,9 +44,11 @@ class TitleSystem(EntitySystem):
         if self.wispTimer <= 0:
             self.wispTimer = 0.07
             # Drifts from the pan towards the dog's nose
-            currentScene.fx.Add(-120 + random.uniform(-14, 14), 38, random.uniform(16, 30), random.uniform(-9, -4), 2.2,
-                                random.uniform(3.5, 7.5), LIME, random.randint(2, 4), "wisp")
+            currentScene.fx.Add(-116 + random.uniform(-22, 22), 8, random.uniform(38, 52), random.uniform(-26, -17), 11,
+                                random.uniform(2.5, 5), LIME, random.randint(2, 4), "wisp")
 
+        if len(currentScene.menus.stack) > 1:
+            return      # Something is open on top of the logo
         bob = round(math.sin(time * 1.6) * 2)
         logo = Art("title_logo")
         canvas.blit(logo, (VIEW_W // 2 - logo.get_width() // 2, 12 + bob))

@@ -6,7 +6,7 @@ from engine.components.rendering.spriterenderer import SpriteRenderer
 from game import controls, prefabs, sound
 from game.components.actors import CatComponent, DogComponent
 from game.components.kitchen import StationComponent
-from game.constants import (DEPTH_CONES, DEPTH_FLOOR, DEPTH_FX, DEPTH_HUD, DEPTH_SHADE, DEPTH_SMELL, DEPTH_WALLS,
+from game.constants import (DEPTH_CONES, DEPTH_FLOOR, DEPTH_FX, DEPTH_HUD, DEPTH_SMELL, DEPTH_WALLS,
                             HUD_H, COLS, ROWS, TILE, AMBER, CREAM, MIST, RED, TileAt, TileCentre)
 from game.content.grid import Grid
 from game.content.levels import ENDLESS, ENDLESS_DOGS, NIGHTS
@@ -76,10 +76,10 @@ class NightScene(JamScene):
     # ---- Building ----
 
     def PaintHouse(self):
-        for name, surface, depth in (("Floor", housepainter.PaintFloor(self.grid), DEPTH_FLOOR),
-                                     ("Walls", housepainter.PaintWalls(self.grid), DEPTH_WALLS),
-                                     ("Shade", housepainter.PaintShade(self.grid), DEPTH_SHADE)):
-            renderer = SpriteRenderer(surface, depth)
+        floor, walls = housepainter.PaintHouse(self.grid)
+        for name, surface, depth in (("Floor", floor, DEPTH_FLOOR), ("Walls", walls, DEPTH_WALLS)):
+            renderer = SpriteRenderer(None, depth)
+            renderer.sprite = surface       # Bare, because a Sprite would give the floor an alpha channel to blend
             self.CreateEntity(name, [0, HUD_H / 2], [renderer])
 
     def BuildHouse(self):

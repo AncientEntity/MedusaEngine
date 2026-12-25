@@ -13,6 +13,17 @@ WALL_FACE = {"tile": (112, 134, 170), "wood": (128, 92, 98), "rug": (138, 74, 92
 SKIRTING = (44, 38, 66)
 
 
+def PaintHouse(grid):
+    """(floor, walls), with the night already painted over them. The haze goes between the two."""
+    floor, walls, shade = PaintFloor(grid), PaintWalls(grid), PaintShade(grid)
+    floor.blit(shade, (0, 0))
+    mask = walls.copy()     # Shade only the walls, not the holes between them
+    mask.fill((255, 255, 255, 0), special_flags=pygame.BLEND_RGBA_MAX)
+    shade.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
+    walls.blit(shade, (0, 0))
+    return floor.convert(), walls.convert_alpha()
+
+
 def PaintFloor(grid):
     surface = pygame.Surface((COLS * TILE, ROWS * TILE), pygame.SRCALPHA)
     pick = random.Random(grid.level.name)
