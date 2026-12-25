@@ -13,7 +13,11 @@ class BulletGame(Game):
         self.name = "Flipcrawl"
         self.startingScene = TitleScene
         self.startingSplashMode = SPLASH_BUILDONLY
-        self.windowSize = (VIEW_W * PIXEL_SCALE, VIEW_H * PIXEL_SCALE)
+        scale = PIXEL_SCALE
+        pygame.display.init()
+        if pygame.display.get_driver() != "dummy" and pygame.display.get_desktop_sizes()[0][1] < VIEW_H * scale + 60:
+            scale = 2       # Small or scaled-up desktops
+        self.windowSize = (VIEW_W * scale, VIEW_H * scale)
         self.icon = pygame.image.load("game/art/icon.png")
 
         self.inputActions = {

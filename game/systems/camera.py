@@ -9,10 +9,12 @@ from game.settings import *
 class CameraSystem(RenderingSystem):
     def __init__(self):
         super().__init__()
-        self.overrideRenderScale = PIXEL_SCALE
         self.backgroundColor = Pal.BLACK
         self.panY = 0.0             # How far below the table the view is
         self.homeX = TABLE_W / 2
+
+    def CalculateRenderScale(self):
+        self._renderScale = self.game.display.get_width() / VIEW_W
 
     def CaptureTable(self):
         """What the table looked like last frame, for the old room to slide away."""
@@ -29,4 +31,5 @@ class CameraSystem(RenderingSystem):
 def MousePosition():
     """In 400x320 view pixels, from the top left."""
     x, y = pygame.mouse.get_pos()
-    return x // PIXEL_SCALE, y // PIXEL_SCALE
+    scale = pygame.display.get_surface().get_width() / VIEW_W
+    return int(x / scale), int(y / scale)
