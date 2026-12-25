@@ -137,13 +137,13 @@ class Boss:
 
 
 BOSSES = {
-    1: Boss("gaoler", "THE GAOLER", 24,
+    1: Boss("gaoler", "THE GAOLER", 20,
             ["slide", "summon", "slide", "bolts", "slide", "guard", "rest"],
             ["summon", "bolts", "slide", "guard", "bolts"], 1500),
     2: Boss("brood", "THE BROOD MOTHER", 34,
             ["slide", "eggs", "slide", "web", "bats", "slide", "rest"],
             ["eggs", "slide", "web", "bats", "slide"], 2500),
-    3: Boss("wizard", "TILTAZAR, PINBALL WIZARD", 46,
+    3: Boss("wizard", "TILTAZAR, PINBALL WIZARD", 56,
             ["blink", "orbs", "tilt", "slide", "ghosts", "blink", "rest"],
             ["blink", "orbs", "tilt", "orbs", "ghosts", "slide"], 5000),
 }
