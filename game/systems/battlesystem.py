@@ -52,6 +52,7 @@ class BattleSystem(EntitySystem):
         self.tutorial = None
         self.fallen = 0.0
         self.throwAge = 0.0
+        self.idleTime = 0.0
 
     def OnEnable(self, currentScene):
         self.scene = currentScene
@@ -145,6 +146,11 @@ class BattleSystem(EntitySystem):
                 self.timer -= dt
                 if self.timer <= 0:
                     self.StartThrowing()
+        elif phase == "throw":
+            # With an empty bucket there is nothing left to decide
+            self.idleTime = 0 if self.hand or self.queue or self.flights else self.idleTime + dt
+            if self.idleTime > .9:
+                self.EndTurn()
         elif phase == "monster":
             self._MonsterTurn(dt)
         elif phase in ("won", "lost"):
@@ -249,7 +255,7 @@ class BattleSystem(EntitySystem):
         if self.phase != "fish" or self.scene.hook.state != "idle":
             return
         self.phase = "throw"
-        self.throwAge = 0
+        self.throwAge = self.idleTime = 0
         self.casts = 0
         pond = self.scene.pond
         pond.calm = True

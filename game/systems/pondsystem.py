@@ -322,7 +322,7 @@ class HookSystem(EntitySystem):
             tipX, tipY = self.RodTip()
             self.x += (tipX - self.x) * min(1, dt * 14)
             self.y += (tipY + 16 - self.y) * min(1, dt * 14)
-            if (Mouse.down or Input.KeyDown(pygame.K_SPACE)) and not Wipe.busy:
+            if (Mouse.down or Input.KeyDown(pygame.K_SPACE)) and not Wipe.busy and not currentScene.hand.hover:
                 battle.TryCast()
         elif self.state == "cast":
             self._Cast(dt, held, battle)

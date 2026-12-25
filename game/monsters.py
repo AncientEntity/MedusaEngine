@@ -47,8 +47,8 @@ MONSTERS = {
 # The seven fights of a run: who can appear, how much tougher they are than listed, the backdrop, and what you win.
 FIGHTS = [
     dict(pool=["gull"], hp=1, atk=0, zone="dusk", prizes=["fish", "dock"]),
-    dict(pool=["crab", "jelly"], hp=1, atk=0, zone="dusk", prizes=["fish", "tackle", "dock"]),
-    dict(pool=["squid", "barge"], hp=1.15, atk=1, zone="dusk", prizes=["fish", "dock"]),
+    dict(pool=["crab", "jelly"], hp=1, atk=1, zone="dusk", prizes=["fish", "tackle", "dock"]),
+    dict(pool=["squid", "barge"], hp=1.15, atk=2, zone="dusk", prizes=["fish", "dock"]),
     dict(pool=["gnash"], hp=1, atk=0, zone="night", boss=True, prizes=["rare", "tackle", "dock"]),
     dict(pool=["angler", "churn"], hp=1, atk=0, zone="night", prizes=["fish", "dock"]),
     dict(pool=["crab", "jelly", "squid", "barge", "angler", "churn"], hp=1.2, atk=2, zone="night", prizes=["rare", "tackle", "dock"]),
