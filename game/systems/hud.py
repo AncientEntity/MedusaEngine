@@ -76,7 +76,9 @@ class HudSystem(EntitySystem):
             left = len(d.OpenLeads())
             pf.Draw(target, f"{left} LEAD{'S' if left != 1 else ''} OPEN", 10, 10, CREAM, 1, shadow=INK)
             KeyCap(target, "TAB", 10, 26, "notebook / accuse")
-            for lead in d.OpenLeads():
+            px, py = d.car.parentEntity.position
+            near = sorted(d.OpenLeads(), key=lambda l: math.dist(l.parentEntity.position, (px, py)))
+            for lead in near[:3] + [l for l in near[3:] if l.targeted]:  # All of them at once is clutter. The map has the rest.
                 self.Arrow(target, camera, lead.parentEntity.position, lead.clue.icon, (255, 120, 120) if lead.targeted and int(t * 6) % 2 else CREAM)
             for cleaner in self.scene.components.get(CleanerComponent, []):
                 if cleaner.target:

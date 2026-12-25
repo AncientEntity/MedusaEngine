@@ -131,6 +131,8 @@ def Icon(kind):
             for y in range(6, 20, 3):
                 d.line(s, STEEL, (7, y), (16 - y % 2 * 3, y))
         elif kind == "skull":
+            d.circle(s, INK, (12, 10), 9)
+            d.rect(s, INK, (7, 14, 10, 8))
             d.circle(s, CREAM, (12, 10), 8)
             d.rect(s, CREAM, (8, 14, 8, 7))
             d.circle(s, INK, (9, 10), 2)
