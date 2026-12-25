@@ -21,7 +21,7 @@ class WrappedList(list):
 class NetworkVarVector(NetworkVarBase):
     def __init__(self, defaultValue=[0,0]):
         super().__init__()
-        self.value : list = defaultValue
+        self.value : list = list(defaultValue) # Copied so variables never share a list.
 
         self.minSize = 2
         self.minByteChangeDifference = None
@@ -30,7 +30,7 @@ class NetworkVarVector(NetworkVarBase):
         self._dataSize = 8 if self.byteType == 'd' else 4
 
     def Set(self, value : list, modified=True):
-        self.value = list(value) if isinstance(value, tuple) else value
+        self.value = list(value) # Copied so variables never share a list.
         while len(self.value) < self.minSize:
             self.value.append(0.0)
         super().Set(value, modified)

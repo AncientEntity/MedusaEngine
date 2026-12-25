@@ -1,3 +1,4 @@
+from engine.constants import NET_HOST
 from engine.datatypes.timedevents import TimedEvent
 import time
 import random
@@ -32,6 +33,7 @@ class Scene:
 
         self.networkedEntities = {} # List of just the network entities (they are also in self.entities)
         self.networkDeletedQueue = []
+        self.networkDeletedIds = set() # Stops updates that were already on their way from recreating a deleted entity.
 
     def CreateEntity(self,name,position,components):
         newEnt = Entity()
@@ -69,6 +71,9 @@ class Scene:
         self.entities.remove(entity)
         if isinstance(entity, NetworkEntity):
             self.networkedEntities.pop(entity.entityId)
+            # If we delete something we don't own the server ignores it, so it has to be able to come back.
+            if not appendDeletionQueue or entity.HasAuthority() or NetworkState.identity & NET_HOST:
+                self.networkDeletedIds.add(entity.entityId)
             if appendDeletionQueue:
                 self.networkDeletedQueue.append(entity)
         entity._alive = False
@@ -78,8 +83,14 @@ class Scene:
         self._newComponentQueue.append(component)
         if component not in parentEntity.components:
             parentEntity.components.append(component)
+        if isinstance(parentEntity, NetworkEntity):
+            parentEntity.ClearNetworkVariablesCache()
 
     def RemoveComponent(self, component : Component):
+        if component in self._newComponentQueue: # Removed before any system was told about it.
+            self._newComponentQueue.remove(component)
+            return
+
         componentType = type(component)
         if (componentType in self.components):
             self.HandleDeleteComponent(component)
@@ -96,7 +107,7 @@ class Scene:
         return None
     def GetSystemByName(self, systemName : str):
         for system in self.systems:
-            if(systemName in str(type(system))):
+            if(type(system).__name__ == systemName):
                 return system
         return None
 
@@ -128,7 +139,8 @@ class Scene:
 
     def HandleNewComponents(self): #Runs OnNewComponent for each new component (just added to the scene) for every system that it relates to.
         startComp : Component
-        for startComp in self._newComponentQueue:
+        while self._newComponentQueue: # OnNewComponent can add or remove other queued components.
+            startComp = self._newComponentQueue.pop(0)
             for system in self.systems:
                 if self.SystemUsesComponent(startComp, system):
                     # if(type(component) in system.targetComponents): #swapped out for the above line as that function considers inheritance.
@@ -140,8 +152,6 @@ class Scene:
             if (componentType not in self.components):
                 self.components[componentType] = []
             self.components[componentType].append(startComp)
-
-        self._newComponentQueue = []
 
     def HandleDeleteComponent(self,component : Component):
         if not component._registered:
@@ -224,24 +234,44 @@ class NetworkEntity(Entity):
         self._networkVariables = None
 
         self.ownerId = ownerId
+        self._position.hasAuthority = self.HasAuthority()
 
+    # Whether this instance is the one that decides the state of this entity.
+    def HasAuthority(self):
+        if NetworkState.clientId == self.ownerId:
+            return True
+        # A listen server creates entities as -1 until its own client gets an id, those are still the server's.
+        return self.ownerId == -1 and bool(NetworkState.identity & NET_HOST)
+
+    def ClearNetworkVariablesCache(self):
+        self._networkVariables = None
+
+    # List of (name, NetworkVarBase). Names include the component, so components can use the same attribute names.
     def GetNetworkVariables(self):
-        if self._networkVariables:
-            return self._networkVariables
-        hasAuthority = NetworkState.clientId == self.ownerId
+        if self._networkVariables is None:
+            self._networkVariables = [("_position", self._position)]
+            componentCounts = {}
+            for component in self.components:
+                componentName = type(component).__name__
+                componentIndex = componentCounts.get(componentName, 0)
+                componentCounts[componentName] = componentIndex + 1
+                if componentIndex > 0:
+                    componentName = f"{componentName}#{componentIndex}"
+                for attr in dir(component):
+                    attrValue = getattr(component, attr)
+                    if isinstance(attrValue, NetworkVarBase):
+                        self._networkVariables.append((f"{componentName}.{attr}", attrValue))
 
-
-        self._networkVariables = []
-        self._networkVariables.append(("_position", self._position))
-        if hasAuthority:
-            self._position.hasAuthority = hasAuthority
-        for component in self.components:
-            for attr in dir(component):
-                attrValue = getattr(component, attr)
-                if isinstance(attrValue, NetworkVarBase):
-                    self._networkVariables.append((attr, attrValue))
-                    attrValue.hasAuthority = hasAuthority
+        # Not cached as our client id can change after the entity is created.
+        hasAuthority = self.HasAuthority()
+        for name, variable in self._networkVariables:
+            variable.hasAuthority = hasAuthority
         return self._networkVariables
+
+    # Ran once per frame by the engine.
+    def TickNetworkVariables(self, deltaTime):
+        for name, variable in self.GetNetworkVariables():
+            variable.Tick(deltaTime)
 
     def get_position(self):
         return self._position.Get()

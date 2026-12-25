@@ -2,7 +2,7 @@ import random
 
 from engine.components.rendering.particlecomponent import ParticleEmitterComponent, Particle
 from engine.datatypes.sprites import AnimatedSprite
-from engine.ecs import Entity, Scene
+from engine.ecs import Entity, NetworkEntity, Scene
 from engine.engine import Engine
 from engine.systems import physics
 from engine.systems.physics import PhysicsComponent
@@ -24,6 +24,8 @@ def CreatePlayer(entity : Entity, currentScene : Scene):
     physicsComponent.mapToSpriteOnStart = False
     def TriggersSomething(self,other):
         if(other.parentEntity.name == "SkeletonEnemy"):
+            if isinstance(other.parentEntity, NetworkEntity) and not other.parentEntity.HasAuthority():
+                return # Whoever owns it will delete it.
             currentScene.DeleteEntity(other.parentEntity)
     physicsComponent.onTriggerStart.append(TriggersSomething)
 

@@ -132,12 +132,10 @@ class PlayerSystem(EntitySystem):
     def DeletePlayer(self, clientId):
         if not NetworkState.identity & NET_HOST:
             return
-        player = None
         for player in self.currentScene.components[PlayerComponent]:
             if player.parentEntity.ownerId == clientId:
+                self.currentScene.DeleteEntity(player.parentEntity)
                 break
-        if player:
-            self.currentScene.DeleteEntity(player.parentEntity)
 
     def CreatePlayer(self):
         assets.NetInstantiate("player", self.currentScene,

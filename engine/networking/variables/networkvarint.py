@@ -17,7 +17,7 @@ class NetworkVarInt(NetworkVarBase):
 
 
     def SetFromBytes(self, byteValue : bytes, modified=True):
-        self.value = int.from_bytes(byteValue, byteorder='big')
+        self.value = int.from_bytes(byteValue, byteorder='big', signed=True)
         super().SetFromBytes(byteValue, modified)
     def GetAsBytes(self):
-        return self.value.to_bytes(4, byteorder='big')
+        return self.value.to_bytes(8, byteorder='big', signed=True)
