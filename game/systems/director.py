@@ -158,11 +158,11 @@ class CaseDirector(EntitySystem):
             self.Say("Five leads, dear. The usual sort of night.")
 
     def CleanerOptions(self):
-        """The Cleaner may never burn so much that a careful detective is left guessing."""
+        """The Cleaner may never burn so much that a careful detective is left guessing, and never the way the killer drove."""
         burnt = sum(1 for lead in self.scene.components[LeadComponent] if lead.state == BURNT)
         if burnt >= max(0, len(self.case.clues) - 3):
             return []
-        return [lead for lead in self.OpenLeads() if not lead.ride and self.city.SurfaceAt(*lead.parentEntity.position) not in (S_MUD, S_GRASS)]
+        return [lead for lead in self.OpenLeads() if not lead.ride and not lead.clue.shortcuts]
 
     def SpawnCleaner(self):
         x, y = self.car.parentEntity.position
@@ -357,7 +357,7 @@ class CaseDirector(EntitySystem):
         car, position = self.runaway, self.runaway.parentEntity.position
         x, y = self.car.parentEntity.position
         gap = math.dist(position, (x, y))
-        car.topScale = 1.14 if gap < 160 else (1.0 if gap < 420 else 0.72)
+        car.topScale = 1.14 if gap < 160 else (0.96 if gap < 380 else 0.62)
         self.hitRest = max(0.0, getattr(self, "hitRest", 0.0) - dt)
         if self.runner.done or self.runner.index >= len(self.runner.points) - 1:
             here = self.runnerAt

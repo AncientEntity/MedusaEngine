@@ -362,6 +362,11 @@ class PlanPanel(Panel):
         pf.Draw(target, "COULD THEY MAKE IT IN", 166, y + 8, INK)
         pf.Draw(target, f"{s.window:.1f}s", 166, y + 20, RED, 3)
         pf.Draw(target, f"ATTEMPTS LEFT: {self.director.lapsLeft}", 474, y + 26, SEPIA, 1, "right")
+        how = [c for c in case.clues if c.shortcuts]
+        if any(c in self.director.found for c in how):
+            pf.Draw(target, "SHORT CUTS: " + ", ".join(SHORTCUTS[k]["name"] for k in self.director.known), 166, y + 48, INK)
+        else:
+            pf.Draw(target, "You still don't know HOW it was driven. By road, it looks slow.", 320, y + 48, RED, 1, "center")
         KeyRow(target, [("ENTER", "drive it"), ("ESC", "think again")], 320, 294, INK)
 
 

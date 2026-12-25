@@ -178,7 +178,7 @@ def SuspectCard(target, suspect, x, y, number, crossed, selected=False, lift=0, 
     else:
         pf.Draw(target, "Has the car keys", x + 5, y + 90, INK)
     pf.Draw(target, PLACES[suspect.alibi][1], x + 5, y + 103, RED_DARK)
-    pf.Draw(target, f"{suspect.window:.1f}s earlier", x + 5, y + 115, RED_DARK)
+    pf.Draw(target, f"{suspect.window:.1f}s before", x + 5, y + 115, RED_DARK)
     if crossed:
         for off in (0, 1, 2):
             pygame.draw.line(target, RED, (x + 6 + off, y + 6), (x + CARD_W - 9 + off, y + CARD_H - 8), 1)

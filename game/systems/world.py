@@ -52,7 +52,7 @@ class Building:
         w, h = max(4, int(self.rect.w * self.k)), max(4, int(self.rect.h * self.k))
         s = pygame.Surface((w, h))
         dark = tuple(int(c * 0.52) for c in colour)
-        mid = tuple(int(c * 0.72) for c in colour)
+        mid = tuple(int(c * 0.86) for c in colour)
         s.fill(mid)
         if self.style == "viaduct":
             s.fill((60, 54, 66))
@@ -71,12 +71,12 @@ class Building:
                 pygame.draw.line(s, dark, (i, 2), (i, h - 3))
             pygame.draw.rect(s, dark, (0, 0, w, h), 2)
             return s.convert()
-        for _ in range(w * h // 700):
-            s.fill(tuple(int(c * 0.66) for c in colour), (rng.randrange(w), rng.randrange(h), rng.randint(2, 9), 2))
+        for _ in range(w * h // 380):
+            s.fill(tuple(int(c * 0.76) for c in colour), (rng.randrange(w), rng.randrange(h), rng.randint(2, 9), 2))
         pygame.draw.rect(s, colour, (0, 0, w, h), 3)
         pygame.draw.rect(s, dark, (3, 3, w - 6, h - 6), 2)
         if not self.node:
-            for _ in range(max(1, w * h // 9000)):  # vents, tanks and skylights
+            for _ in range(max(1, w * h // 6500)):  # vents, tanks and skylights
                 bw, bh = rng.randint(10, 22), rng.randint(8, 18)
                 if w - bw < 26 or h - bh < 26:
                     continue

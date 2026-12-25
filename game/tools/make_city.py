@@ -305,7 +305,7 @@ dither = np.tile(bayer, (H // 4, W // 4))
 LEVELS = 5
 light = np.floor(np.clip(light, 0, 1) * LEVELS + dither) / LEVELS
 neonL = np.floor(np.clip(neonL, 0, 1) * 4 + dither[..., None]) / 4
-ambient = np.array((0.42, 0.47, 0.70), np.float32)
+ambient = np.array((0.50, 0.55, 0.80), np.float32)
 amber = np.array((1.05, 0.72, 0.34), np.float32)
 out = base * (ambient + light[..., None] * amber * 0.85 + neonL * 0.55)
 for x, y in lamps:
@@ -360,8 +360,8 @@ print(len(buildings), "buildings", len(props), "props", len(trees), "trees", os.
 paper = np.zeros((*cells.shape, 3), np.uint8)
 paper[:] = (206, 186, 146)
 ROADS_ON_PAPER = {S_ROAD: (246, 234, 204), S_BRIDGE: (246, 234, 204), S_RAMP: (214, 160, 90), S_JUMP: (150, 176, 180), S_WATER: (138, 166, 176),
-                  S_BUILDING: (176, 152, 114), S_WALL: (122, 98, 80), S_GRASS: (168, 182, 132), S_MUD: (176, 140, 98), S_CINDER: (186, 172, 156),
-                  S_MARKET: (214, 176, 130), S_DRAIN: (160, 180, 150)}
+                  S_BUILDING: (176, 152, 114), S_WALL: (122, 98, 80), S_GRASS: (168, 182, 132), S_MUD: (168, 182, 132), S_CINDER: (186, 172, 156),
+                  S_MARKET: (190, 168, 128), S_DRAIN: (190, 168, 128)}
 for surface, colour in ROADS_ON_PAPER.items():
     paper[cells == surface] = colour
 Image.fromarray(paper).resize((240, 180), Image.Resampling.BOX).quantize(64, dither=0).save("game/art/city_map.png")

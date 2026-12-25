@@ -185,7 +185,7 @@ class HudSystem(EntitySystem):
         lines = pf.Wrap(text, 250)
         height = max(36, len(lines) * 12 + 20)
         slide = int(max(0, 1 - age * 6) * 60)
-        x, y = 178, VIEW_H - height - 8 + slide
+        x, y = 216, VIEW_H - height - 8 + slide
         pygame.draw.rect(target, INK, (x, y, 300, height))
         pygame.draw.rect(target, SLATE, (x + 1, y + 1, 298, height - 2), 1)
         face = {"MABEL": ({"skin": 0, "hair": "white", "woman": True, "style": "curls", "headset": True, "coat": "plum"}, "GREY"),
@@ -206,7 +206,8 @@ class HudSystem(EntitySystem):
         if 0 < sx < VIEW_W and 0 < sy < VIEW_H:
             return
         dx, dy = sx - VIEW_W / 2, sy - VIEW_H / 2
-        k = min((VIEW_W / 2 - 24) / max(1, abs(dx)), (VIEW_H / 2 - 48) / max(1, abs(dy)))
+        low = 74 if dy > 0 and self.director.message else 48  # Clear of the radio
+        k = min((VIEW_W / 2 - 24) / max(1, abs(dx)), (VIEW_H / 2 - low) / max(1, abs(dy)))
         x, y = VIEW_W / 2 + dx * k, VIEW_H / 2 + dy * k
         a = math.atan2(dy, dx)
         r = 13 if big else 10

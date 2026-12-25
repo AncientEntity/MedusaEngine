@@ -141,7 +141,7 @@ def _Campaign():
         "SWAPPED CARS. So who drove what?",
         "A1", [
             S("ROSA LINDT", "Torch singer", {"skin": 2, "hair": "black", "woman": True, "style": "long", "coat": "red"},
-              "ROADSTER", "RED", "PERFUME", "LEFT", "E3", 1.32, "I sang till late. The club was packed, sugar.", driven=("VAN", "BLUE"),
+              "ROADSTER", "RED", "PERFUME", "LEFT", "E3", 1.26, "I sang till late. The club was packed, sugar.", driven=("VAN", "BLUE"),
               confession="Emil named a star after me, then named another after her. I left by the kitchen and never touched the brakes."),
             S("FELIX MARR", "Saxophonist", {"skin": 1, "hair": "brown", "style": "slick", "tache": True, "coat": "navy"},
               "VAN", "BLUE", "GIN", "RIGHT", "F5", 0.62, "Tasting wine. It took all evening.", driven=("ROADSTER", "RED")),
@@ -168,12 +168,12 @@ def _Campaign():
         "the Cleaner has PLANTED one false clue. One of them fits nothing else.",
         "D4", [
             S("NINA HOLT", "Ambulance driver", {"skin": 0, "hair": "red", "woman": True, "style": "bob", "coat": "white"},
-              "SALOON", "BLUE", "CIGARS", "LEFT", "F4", 1.27, "Handing over a patient at Mercy. They signed for him.",
+              "SALOON", "BLUE", "CIGARS", "LEFT", "F4", 1.2, "Handing over a patient at Mercy. They signed for him.",
               confession="Sand foreclosed on the ambulance station. I have jumped that bridge every night for six years."),
             S("HUGO BRIGHT", "Banker", {"skin": 1, "hair": "grey", "style": "slick", "hat": "bowler", "tache": True, "coat": "grey"},
               "LIMO", "BLUE", "CIGARS", "RIGHT", "A1", 0.66, "Stargazing. A man may look at the stars."),
             S("PEARL ADAIR", "Croupier", {"skin": 2, "hair": "brown", "woman": True, "style": "curls", "glasses": True, "coat": "olive"},
-              "ROADSTER", "RED", "PERFUME", "LEFT", "A6", 0.64, "I missed my train. Look, the ticket."),
+              "ROADSTER", "RED", "PERFUME", "LEFT", "A5", 0.64, "I missed my plane. Look, the ticket."),
             S("STAN KOVAC", "Trucker", {"skin": 0, "hair": "black", "style": "short", "hat": "flat", "beard": True, "wide": 1, "coat": "olive"},
               "VAN", "BLUE", "GIN", "LEFT", "F5", 0.68, "Loading barrels at the winery."),
             S("MR. LAMB", "Actuary", {"skin": 3, "hair": "brown", "style": "bald", "glasses": True, "coat": "navy"},
@@ -205,7 +205,7 @@ def _Campaign():
             S("GUS MALLOY", "Police mechanic", {"skin": 2, "hair": "black", "style": "short", "hat": "flat", "beard": True, "coat": "navy"},
               "CLEANER", "BLACK", "CIGARS", "LEFT", "C1", 0.58, "Fixing the harbour launch. It took all night.", height="SHORT"),
             S("MABEL PRICE", "Radio dispatcher", {"skin": 0, "hair": "white", "woman": True, "style": "curls", "headset": True, "coat": "plum"},
-              "CLEANER", "BLACK", "VIOLETS", "LEFT", "D6", 1.24, "At my switchboard, dear. Where else would I be?", height="SHORT",
+              "CLEANER", "BLACK", "VIOLETS", "LEFT", "D6", 1.12, "At my switchboard, dear. Where else would I be?", height="SHORT",
               confession="Eleven years I sent you all to the right address. I only ever had to get there first."),
             S("JACK FINCH", "Reporter", {"skin": 1, "hair": "brown", "style": "slick", "hat": "flat", "coat": "olive"},
               "CLEANER", "BLACK", "VIOLETS", "RIGHT", "A4", 0.64, "On air at KPM. Check the tapes.", height="SHORT"),
@@ -343,7 +343,7 @@ def _Attempt(rng, level):
 
 def CheckCase(case):
     """Problems a player would hit, as text. Used by the tests."""
-    problems = []
+    problems = [f"{s.alibi} is not a place" for s in case.suspects if s.alibi not in PLACES]
     left = set(range(len(case.suspects)))
     planted = [c for c in case.clues if c.planted]
     for clue in case.clues:
