@@ -4,6 +4,7 @@ from engine.ecs import EntitySystem, Scene
 from engine.input import Input
 from engine.logging import Log, LOG_WARNINGS
 from engine.systems.renderer import RenderingSystem
+from engine.tools.platform import IsPlatformWeb
 from game.assets import sheet
 from game.constants import INK, ORDER_CURSOR, ORDER_FADE, SCREEN_SCALE, SCREEN_SIZE
 from game.prefabs.uiprefabs import CreateCanvas
@@ -44,7 +45,7 @@ class FadeSystem(EntitySystem):
         else:
             self.dark = max(0, self.dark - GameClock.rawDt * self._speed)
 
-        if Input.ActionDown("fullscreen"):
+        if Input.ActionDown("fullscreen") and not IsPlatformWeb():
             self.ToggleFullscreen()
 
     def ToggleFullscreen(self):

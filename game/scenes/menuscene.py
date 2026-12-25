@@ -3,6 +3,7 @@ import random
 
 
 from engine.systems.renderer import RenderingSystem
+from engine.tools.platform import IsPlatformWeb
 from game.assets import Image, PlaySound
 from game.components.seacomponents import ShipComponent
 from game.constants import DUST, FOAM, HALF_HEIGHT, HALF_WIDTH, LAMP, ORDER_GLOW, ORDER_WORLD
@@ -66,8 +67,9 @@ class MenuScene(SeaScene):
         else:
             page.append(CreateButton(self, "The Long Night", (LEFT, 26), self.Locked, sound="empty", color=DUST))
         page += [CreateButton(self, "How to play", (LEFT, 46), self.ShowHowTo),
-                 CreateButton(self, "Settings", (LEFT, 66), self.ShowSettings),
-                 CreateButton(self, "Quit", (LEFT, 86), self.game.Quit)]
+                 CreateButton(self, "Settings", (LEFT, 66), self.ShowSettings)]
+        if not IsPlatformWeb():  # A browser tab can't quit itself
+            page.append(CreateButton(self, "Quit", (LEFT, 86), self.game.Quit))
         if save.bestScore:
             record = f"Best watch: {save.bestScore}"
             if save.bestLongNight:
@@ -93,9 +95,11 @@ class MenuScene(SeaScene):
         def Back():
             save.Store()
             self.ShowMain()
-        self.Show([*CreateVolumeSliders(self, LEFT, 6),
-                   CreateButton(self, "Fullscreen (F11)", (LEFT, 46), self.fade.ToggleFullscreen),
-                   CreateButton(self, "Back", (LEFT, 86), Back)])
+        page = CreateVolumeSliders(self, LEFT, 6)
+        if not IsPlatformWeb():  # The browser handles fullscreen
+            page.append(CreateButton(self, "Fullscreen (F11)", (LEFT, 46), self.fade.ToggleFullscreen))
+        page.append(CreateButton(self, "Back", (LEFT, 66 if IsPlatformWeb() else 86), Back))
+        self.Show(page)
 
     def Play(self):
         StartRun()
