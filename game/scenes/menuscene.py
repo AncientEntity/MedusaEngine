@@ -234,5 +234,6 @@ class MenuScene(GameScene):
 
     def Init(self):
         super().Init()
+        Audio.Preload()
         Audio.mood = 0
         Audio.Music("menu")

@@ -63,6 +63,9 @@ class HarbourSystem(EntitySystem):
             self.buttons.append(add((VIEW_W // 2 - 62, 244, 124, 19), "Skip: mend {heal}5", self.SkipFish, color=BLUE))
         elif self.stage == "tackle":
             self.offers = self.run.OfferTackle(3)
+            if not self.offers:
+                self.Next()
+                return
             for i, id in enumerate(self.offers):
                 rect = (12 + i * 154, 84, 148, 112)
                 self.buttons.append(add(rect, id, lambda t=id: self.TakeTackle(t), draw=lambda t, b, k=id: self._DrawTackle(t, b, k), key=pygame.K_1 + i, sound=None))

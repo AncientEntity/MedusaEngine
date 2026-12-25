@@ -6,7 +6,7 @@ import os
 PATH = "config/deckhand.json"
 
 DEFAULTS = {
-    "music": 7, "sound": 8, "shake": True,
+    "music": 7, "sound": 8,
     "runs": 0, "wins": 0, "tide": 0, "bestChain": 0, "fastest": 0,
     "best": {}, "captains": ["skip"], "seen": [], "hints": [],
 }

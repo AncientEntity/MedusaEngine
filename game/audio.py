@@ -3,6 +3,7 @@
 The engine's AudioSystem restarts a loop by timing it, which leaves a gap, and stops everything when a scene ends. The
 music here is played by the mixer itself with loops=-1 so the seam is exact. A song is a few stems that start together;
 changing the mood only changes their volumes, so it never loses the beat."""
+import os
 import random
 
 import pygame
@@ -55,6 +56,14 @@ class Audio:
         channel = Audio.Load(name).play()
         if channel:
             channel.set_volume(volume * (Save.data["sound"] / 10) ** 1.5)
+
+    @staticmethod
+    def Preload():
+        """Loads everything up front, so no sound or song causes a hitch during play."""
+        if Audio._Init():
+            for file in os.listdir(FOLDER):
+                if file.endswith(".wav"):
+                    Audio.Load(file[:-4])
 
     # ---- music
     @staticmethod

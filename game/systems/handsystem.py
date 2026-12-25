@@ -161,7 +161,7 @@ class HandSystem(EntitySystem):
         gfx.Shade(target, (0, 0, 112, 17), 90)
         target.blit(gfx.Icon("heal"), (4, 3))
         gfx.Bar(target, 18, 5, 88, 7, run.hull / run.maxHull, battle.ghostHull, CREAM if flash else (CORAL if run.hull > run.maxHull * .3 else RED))
-        gfx.Text(target, f"{run.hull}/{run.maxHull}", 62, 5, CREAM, .5, outline=INK)
+        gfx.Text(target, f"{run.hull} / {run.maxHull}", 62, 5, CREAM, .5, outline=INK)
         x = 4
         if battle.block:
             target.blit(gfx.Icon("block"), (x, 19))
@@ -175,7 +175,7 @@ class HandSystem(EntitySystem):
             mx = 250
             gfx.Text(target, battle.monster.name, mx + 98, 3, CREAM, 1, outline=INK)
             gfx.Bar(target, mx, 14, 98, 8, battle.hp / battle.maxHp, battle.ghostHp, RED)
-            gfx.Text(target, f"{battle.hp}/{battle.maxHp}", mx + 49, 15, CREAM, .5, outline=INK)
+            gfx.Text(target, f"{battle.hp} / {battle.maxHp}", mx + 49, 15, CREAM, .5, outline=INK)
             right = mx + 98
             for icon, n in (("shell", battle.shell), ("venom", battle.venom), ("weak", battle.weak), ("expose", battle.expose), ("fury", battle.fury)):
                 if n:

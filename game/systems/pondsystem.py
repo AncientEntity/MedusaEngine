@@ -423,7 +423,8 @@ class HookSystem(EntitySystem):
         Fx.Burst(self.x, self.y, 10 + n * 5, 60 + n * 18, (YELLOW, CREAM, CORAL), .5, 2, 0)
         for _ in range(6):
             Fx.Bubble(self.x, self.y)
-        Fx.Float("%s ×%d" % (("", "", "GULP!", "FEAST!", "BANQUET!", "LEGENDARY!")[min(n, 5)], n), self.x, self.y - 16, YELLOW, min(3, max(1, n - 1)), 1.2)
+        Fx.floaters = [f for f in Fx.floaters if abs(f[1] - self.x) > 50 or f[2] < SURFACE_Y]     # Don't pile up on the last one
+        Fx.Float("%s ×%d" % (("", "", "GULP!", "FEAST!", "BANQUET!", "LEGENDARY!")[min(n, 5)], n), self.x, self.y - 30, YELLOW, 1 if n < 3 else 2, 1.2)
         battle.Tutorial("fed")
 
     def _Swallow(self, fish, battle):

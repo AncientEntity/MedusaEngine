@@ -80,8 +80,14 @@ def CardFace(card, usable=True, glow=False):
 TIP_W = 142
 
 
+GLOSSARY = {"weak": "{weak}: it hits 25% softer", "expose": "{expose}: it takes 50% more", "venom": "{venom}: hurts each turn, fading"}
+
+
 def TipLines(card):
     lines = gfx.Wrap(card.Text(), TIP_W - 12)
+    for effect in card.effects:
+        if effect[0] in GLOSSARY:
+            lines.append("{#s}" + GLOSSARY[effect[0]] + "{#}")
     if card.belly:
         lines.append("{#y}In its belly, thrown free:{#}")
         names = ", ".join(c.name for c in card.belly)
