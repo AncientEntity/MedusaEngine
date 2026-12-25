@@ -79,8 +79,8 @@ class Table:
         W.append(Wall(218, 44, 198, 24, 2))
         for s in (1, -1):
             X = (lambda x: x) if s > 0 else (lambda x: TABLE_W - x)
-            W.append(Wall(X(24), 234, X(24), 252, 1.5, 0.3))    # Outlane post and inlane guide
-            W.append(Wall(X(24), 252, X(61), 272, 1.5, 0.1))
+            W.append(Wall(X(21), 236, X(21), 250, 1.5, 0.3))    # Outlane post and inlane guide
+            W.append(Wall(X(21), 250, X(61), 272, 1.5, 0.1))
             W.append(Wall(X(41), 224, X(41), 243, 2, 0.4))      # Slingshot
             W.append(Wall(X(41), 243, X(57), 252, 2, 0.4))
             W.append(Wall(X(41), 224, X(57), 252, 2, 0.4, kick=210, owner="slingL" if s > 0 else "slingR"))

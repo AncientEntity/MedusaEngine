@@ -1016,11 +1016,11 @@ def TableWalls(act):
         d.polygon([(X(8), 26), (X(27), 26), (X(8), 45)], fill=a["wall"], outline=Pal.BLACK)
         d.line((X(8), 43, X(25), 26), fill=a["wallHi"])
         # Inlane guide
-        d.line((X(24), 234, X(24), 252), fill=Pal.BLACK, width=5)
-        d.line((X(24), 252, X(60), 272), fill=Pal.BLACK, width=5)
-        d.line((X(24), 234, X(24), 252), fill=a["trim"], width=3)
-        d.line((X(24), 252, X(60), 272), fill=a["trim"], width=3)
-        d.line((X(24), 235, X(24), 252), fill=Pal.WHITE)
+        d.line((X(21), 236, X(21), 250), fill=Pal.BLACK, width=5)
+        d.line((X(21), 250, X(60), 272), fill=Pal.BLACK, width=5)
+        d.line((X(21), 236, X(21), 250), fill=a["trim"], width=3)
+        d.line((X(21), 250, X(60), 272), fill=a["trim"], width=3)
+        d.line((X(21), 237, X(21), 250), fill=Pal.WHITE)
         # Slingshot
         d.polygon([(X(41), 224), (X(41), 243), (X(57), 252)], fill=Pal.BLACK)
         d.line([(X(41), 224), (X(41), 243), (X(57), 252), (X(41), 224)], fill=Pal.BLACK, width=5)

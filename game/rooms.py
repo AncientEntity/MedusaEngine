@@ -80,9 +80,7 @@ class Room:
             return [None, Room(self.act, 4, "boss"), None]
         if self.step == 2:
             return [Room(self.act, 3, "shop"), Room(self.act, 3, "elite"), Room(self.act, 3, "rest")]
-        kinds = random.sample(["gold", "heal", "elite" if self.act > 1 or self.step > 0 else "gold", "shop"], 2)
-        if kinds[0] == kinds[1]:
-            kinds[1] = "heal"
+        kinds = random.sample(["gold", "heal"] + (["elite"] if self.act > 1 or self.step > 0 else []), 2)
         kinds.append("relic")
         random.shuffle(kinds)
         return [Room(self.act, self.step + 1, kind) for kind in kinds]

@@ -490,6 +490,7 @@ class DirectorSystem(EntitySystem):
             Sfx("drain")
             self.Hurt(1, "the drain")
         if self.phase != "dead":
+            scene.pinball.kickbacks = [True, True]
             self.BeginLaunch(0.35)
 
     def Forgives(self):

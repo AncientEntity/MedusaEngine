@@ -140,7 +140,7 @@ class TitleScene(SafeScene):
             ("Tricks", [
                 ("bumper", "Bumpers charge the ball. Charge adds damage, breaks shields and cuts through crowds."),
                 ("boots", "Nudge the table to save a falling ball. You get 3 in each room."),
-                ("gargoyle", "Gargoyles guard the side lanes, and throw you back once in each room."),
+                ("gargoyle", "Gargoyles guard the side lanes, and throw you back once per ball."),
             ]),
         ]
         state = {"page": 0}
