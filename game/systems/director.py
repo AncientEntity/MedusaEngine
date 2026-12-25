@@ -19,6 +19,7 @@ HINTS = {
     "flip": "A and D (or arrows) swing the swords",
     "turn": "EVERY FLIP IS A TURN: monsters step!",
     "hold": "HOLD a sword up to catch the ball. Free!",
+    "aim": "Let it roll: the dots show your aim",
     "line": "Don't let them cross the red line",
     "charge": "Bumpers charge your next hit",
     "nudge": "W or UP: nudge the table (3 a room)",
@@ -284,6 +285,7 @@ class DirectorSystem(EntitySystem):
         self.Hint("turn")
         if self._scene.run.turns >= 4:
             self.Hint("hold")
+            self.Hint("aim")
         if self._scene.run.turns >= 9:
             self.Hint("nudge")
 

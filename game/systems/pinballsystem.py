@@ -17,6 +17,7 @@ class PinballSystem(EntitySystem):
         super().__init__([BallComponent, FixtureComponent, PedestalComponent])
         self.table = Table()
         self.table.onHit = self._OnHit
+        self._ghostTable = Table()       # For PredictShot
         self.balls = []                  # BallComponents in play
         self.fixtures = []               # FixtureComponents standing
         self.kickbacks = [True, True]
@@ -63,6 +64,26 @@ class PinballSystem(EntitySystem):
         scene.fx.Shake(5)
         scene.fx.Ring(112, 290, Pal.SKY, 120)
         Sfx("nudge")
+
+    def PredictShot(self, component):
+        """Where the ball would go if its flipper swung now: a list of points, or None if it isn't resting on one."""
+        ball = component.ball
+        side = 0 if ball.x < 112 else 1
+        flipper = self.table.flippers[side]
+        if ball.onFlipper > 0.1 or flipper.held or flipper.angle > -0.2 or self._scene.controls.webbed[side]:
+            return None
+        ghost = self._ghostTable
+        ghost.gravity = self.table.gravity
+        twin = ghost.flippers[side]
+        twin.angle, twin.length, twin.held = flipper.angle, flipper.length, True
+        copy = Ball(ball.x, ball.y, ball.vx, ball.vy, ball.radius)
+        points = []
+        for step in range(84):
+            twin.Step(PHYSICS_DT)
+            ghost.StepBall(copy, PHYSICS_DT)
+            if step % 7 == 6:
+                points.append((copy.x, copy.y))
+        return points if points[-1][1] < ball.y - 40 else None
 
     # ------------------------------------------------------------ frame
     def Update(self, currentScene : Scene):

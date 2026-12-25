@@ -134,7 +134,7 @@ class TitleScene(SafeScene):
             ]),
             ("Every flip is a turn", [
                 ("hourglass", "Monsters only move when you press a flipper. Each press is one turn."),
-                ("longarm", "HOLD a flipper to catch the ball. Holding is free, so take your time and aim."),
+                ("longarm", "HOLD a flipper to catch the ball. Holding is free. Let go, and dots show your aim as it rolls."),
                 ("archer", "Dots over a monster count the turns until it acts. A red ! means it will strike."),
             ]),
             ("Tricks", [

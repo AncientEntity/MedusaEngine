@@ -92,6 +92,11 @@ class PainterSystem(EntitySystem):
             for i, (x, y) in enumerate(component.trail):
                 radius = int(1 + 3.5 * i / max(1, count))
                 pygame.draw.circle(under, color + (30 + 100 * i // max(1, count),), (int(x), int(y)), radius)
+            shot = scene.pinball.PredictShot(component) if scene.director.AcceptsInput() else None
+            for i, (x, y) in enumerate(shot or ()):     # Aim, fading out ahead of the ball
+                if y < ball.y - 8:
+                    under.fill(Pal.BLACK + (200 - i * 12,), (int(x) - 2, int(y) - 2, 4, 4))
+                    under.fill(Pal.GOLD + (255 - i * 13,), (int(x) - 1, int(y) - 1, 2, 2))
             for i in range(hot):                    # Charge orbits the ball
                 angle = time * 6 + i * math.tau / hot
                 x, y = ball.x + math.cos(angle) * 9, ball.y + math.sin(angle) * 9
