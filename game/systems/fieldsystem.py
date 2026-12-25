@@ -158,7 +158,7 @@ class FieldSystem(EntitySystem):
         _, top, _, _ = PickRect(kind, plot.stage, plot.tile)
         for height in range(0, ground - top, 14):
             self._effects.Burst(x, ground - height, [color, GREEN, GREEN_LIGHT], 7, 90, 220, 0.5, 2, up=20, spread=6)
-        carried = CarriedComponent(kind, prize, plot)
+        carried = CarriedComponent(kind, prize, plot, plot.compost)
         icon = Art(f"icon_{kind}{'g' if prize else ''}")
         farmer.carrying.append(CreateSprite(self._scene, "Carried Crop", icon, (body.x, body.y - 8), 9, components=(carried,))[0])
         plot.kind, plot.stage, plot.compost = None, 0, 0
@@ -226,11 +226,15 @@ class FieldSystem(EntitySystem):
         self._growing = [(plot, 2 if plot in composted else 1) for plot in self.plots if plot.kind]
         for i, entity in enumerate(farmer.carrying):
             carried = entity.GetComponent(CarriedComponent)
-            carried.goal = (SCREEN_WIDTH / 2, 8)
+            plot = carried.plot
+            carried.goal = (plot.tile[0] * TILE + 8, plot.tile[1] * TILE - 8)
             carried.age = -0.05 * i
-            self.seeds[carried.kind] += 1
+            if plot.kind:                       # Something else was planted there since, so only the seed survives.
+                self.seeds[carried.kind] += 1
+            else:                               # Back in its plot, still ripe: a failed delivery costs a day, not a harvest.
+                plot.kind, plot.stage, plot.compost, plot.pop = carried.kind, RIPE, carried.compost, 0.4
         if farmer.carrying:
-            effects.Popup("Harvest lost, seeds saved" if len(farmer.carrying) > 1 else "Crop lost, seed saved", x, y - 26, WHITE, 1.3)
+            effects.Popup("Back to the soil", x, y - 26, WHITE, 1.3)
         farmer.carrying = []
         if not self.demo:
             save.data["deaths"] += 1

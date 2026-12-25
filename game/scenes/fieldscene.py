@@ -100,7 +100,7 @@ class FieldFlowSystem(EntitySystem):
         last = field.levelIndex == len(LEVELS) - 1
         items = [Item(lambda: "Settle the debt" if last else "Next field", scene.Finale if last else scene.NextField),
                  Item(lambda: "Farm it again", scene.Restart), Item(lambda: "Almanac and stall", scene.ToAlmanac)]
-        page = MenuPage("FIELD CLEARED", items, width=256, y=4, body=body.convert_alpha(), bodyHeight=98, onBack=scene.ToAlmanac)
+        page = MenuPage("FIELD CLEARED", items, width=256, y=4, body=body.convert_alpha(), bodyHeight=98, onBack=scene.ToAlmanac, guard=0.45)
         scene.menu.Open(page)
         top = page.y - (24 + page.bodyHeight + len(items) * 16 + 8) / 2
         for i, earned in enumerate(results["stars"]):
@@ -115,7 +115,7 @@ class FieldFlowSystem(EntitySystem):
                           "Every death is a day. Spend each one near something that needs it.", BONE, wrap=230)
         scene.menu.Open(MenuPage("OUT OF DAYS", [
             Item(lambda: "Try again", scene.Restart), Item(lambda: "Almanac and stall", scene.ToAlmanac),
-            Item(lambda: "Main menu", scene.ToMenu)], width=256, body=body, bodyHeight=52, onBack=scene.ToAlmanac, titleColor=RED))
+            Item(lambda: "Main menu", scene.ToMenu)], width=256, body=body, bodyHeight=52, onBack=scene.ToAlmanac, titleColor=RED, guard=0.45))
 
 
 class FieldScene(JamScene):

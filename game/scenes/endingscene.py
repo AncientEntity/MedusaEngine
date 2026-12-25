@@ -34,7 +34,7 @@ class EndingSystem(EntitySystem):
 
     def OnEnable(self, currentScene):
         self.scene = currentScene
-        self.reaper = CreateSprite(currentScene, "Reaper", None, (330, 168), 10)[1]
+        self.reaper = CreateSprite(currentScene, "Reaper", None, (362, 168), 10)[1]
         self.farmer = CreateSprite(currentScene, "Farmer", None, (230, 196), 10)[1]
         self.bubble = CreateSprite(currentScene, "Speech", None, (250, 74), 14)[1]
         self.prompt = CreateSprite(currentScene, "Prompt", RenderText("SPACE", STRAW), (424, 98), 15)[1]
@@ -120,7 +120,7 @@ class EndingScene(JamScene):
         surface = RenderText(note, GREEN_LIGHT)
         body.blit(surface, (125 - surface.get_width() // 2, 54))
         self.menu.Open(MenuPage("DEBT PAID", [Item(lambda: "Back to the almanac", self._Almanac), Item(lambda: "Main menu", self._Menu)],
-                                width=270, y=-20, body=body.convert_alpha(), bodyHeight=70, onBack=self._Menu))
+                                width=270, y=-20, body=body.convert_alpha(), bodyHeight=78, onBack=self._Menu, guard=0.8))
 
     def _Almanac(self):
         from game.scenes.almanacscene import AlmanacScene

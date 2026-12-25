@@ -15,7 +15,7 @@ ITEM_HEIGHT = 16
 
 class MenuPage:
     """A panel with a title, optional pictures or text, and items. Items are MenuItemComponents."""
-    def __init__(self, title, items, x=0, y=0, width=190, body=None, bodyHeight=0, onBack=None, titleColor=STRAW, art=(), panel=True):
+    def __init__(self, title, items, x=0, y=0, width=190, body=None, bodyHeight=0, onBack=None, titleColor=STRAW, art=(), panel=True, guard=0.0):
         self.title, self.items = title, items
         self.x, self.y, self.width = x, y, width
         self.body, self.bodyHeight = body, bodyHeight     # A surface drawn under the title, and room to leave for it.
@@ -23,6 +23,7 @@ class MenuPage:
         self.titleColor = titleColor
         self.art = art                                    # (surface, x, y) from the panel's centre.
         self.panel = panel
+        self.guard = guard                                # Seconds before it accepts a press, for panels that appear mid-action.
 
 
 class MenuSystem(EntitySystem):
@@ -128,6 +129,8 @@ class MenuSystem(EntitySystem):
             direction = ((Input.KeyDown(pygame.K_RIGHT) or Input.KeyDown(pygame.K_d))
                          - (Input.KeyDown(pygame.K_LEFT) or Input.KeyDown(pygame.K_a)))
             enter = Input.KeyDown(pygame.K_RETURN) or Input.KeyDown(pygame.K_SPACE) or Input.KeyDown(pygame.K_x)
+            if self.age < page.guard:
+                enter = clicked = False
             if item.onAdjust and clicked:
                 direction = 1 if mouse[0] >= item.parentEntity.position[0] else -1
             if item.onAdjust and direction:

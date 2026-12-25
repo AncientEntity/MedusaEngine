@@ -66,7 +66,10 @@ class HudSystem(EntitySystem):
     def Update(self, currentScene : Scene):
         dt = self.game.deltaTime
         field = self.field
-        if field.paused or not field.farmer:
+        if field.paused:
+            self._card.enabled = False
+            return
+        if not field.farmer:
             return
         self.time += dt
 
@@ -102,7 +105,7 @@ class HudSystem(EntitySystem):
         label = RenderText(text, color)
         surface.blit(label, (5, 4))
         for i in range(field.days):
-            surface.blit(Art("day_spent" if i < field.day - 1 else "day_left"), (56 + i * 10, 4))
+            surface.blit(Art("day_spent" if i < field.day - 1 else "day_left"), (56 + i * (10 if field.days <= 10 else 8), 4))
 
         kinds = [kind for kind in KINDS if field.level["seeds"].get(kind)]
         selected = field.SeedToPlant(field.farmer) if any(field.seeds.values()) else None

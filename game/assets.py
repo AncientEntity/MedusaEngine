@@ -29,7 +29,8 @@ SCREEN_WIDTH, SCREEN_HEIGHT = 480, 270
 
 @lru_cache(maxsize=None)
 def Art(name):
-    return pygame.image.load(f"game/art/{name}.png").convert_alpha()
+    image = pygame.image.load(f"game/art/{name}.png")
+    return image.convert() if name.startswith("sky") else image.convert_alpha()     # Skies are opaque, and faster that way.
 
 
 @lru_cache(maxsize=None)

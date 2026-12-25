@@ -40,15 +40,15 @@ def ControlsPage(menu, back):
             ("\u2193 + jump", "Drop down through a crop"),
             (f"\u2193 + {KeyName('act')}", "Dig an unripe seed back up"),
             ("ESC", "Pause")]
-    body = pygame.Surface((290, 160), pygame.SRCALPHA)
+    body = pygame.Surface((290, 148), pygame.SRCALPHA)
     for i, (key, use) in enumerate(rows):
         surface = RenderText(key, STRAW)
         body.blit(surface, (100 - surface.get_width(), i * 12))
         body.blit(RenderText(use, WHITE), (112, i * 12))
-    rules = RenderText("Crops grow only when you die: one stage a night, or two for crops near your corpse. Three stages is ripe. "
-                       "Bring the quota to the cart before you run out of days.", BONE, wrap=280)
-    body.blit(rules, (145 - rules.get_width() // 2, 106))
-    return MenuPage("HOW TO FARM", [Item(lambda: "Back", back)], width=310, body=body.convert_alpha(), bodyHeight=146, onBack=back)
+    rules = RenderText("Crops grow only when you die: one stage a night, or two near your corpse. Three stages is ripe. Crops you "
+                       "die carrying go back to their plots. Fill the quota before the days run out.", BONE, wrap=286)
+    body.blit(rules, (145 - rules.get_width() // 2, 102))
+    return MenuPage("HOW TO FARM", [Item(lambda: "Back", back)], width=310, body=body.convert_alpha(), bodyHeight=150, onBack=back)
 
 
 def ReaperFace(talking, time):

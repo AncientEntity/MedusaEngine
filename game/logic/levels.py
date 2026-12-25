@@ -15,7 +15,7 @@ LEVELS = [
                 ('planted', 'Crops only grow while you are DEAD. Stay close to it and press {rest}.'),
                 ('grown', 'Dying close by makes you compost, so it grew twice. Once more!'),
                 ('ripe', 'Ripe! Climb on, then press {act} to pick it. Picking kicks you up into the air.'),
-                ('carry', 'Now reach the cart alive. Die, and you regrow it.')],
+                ('carry', 'Now reach the cart alive. Die, and it goes back to its plot.')],
          rows=[
         "                              ",
         "                              ",

@@ -51,6 +51,9 @@ class AudioDirector:
             channel.set_volume(volume * SOUND_GAIN * save.data["sound"] / 10)
 
     def Music(self, song, stems=(1.0, 1.0, 1.0)):
+        if self._Prepare():         # Loaded now, behind the scene's opening iris, not when the fade ends mid-play.
+            for stem in SONGS[song]:
+                self._Sound(stem)
         self._targets = list(stems)
         if song != self._song and song != self._next:
             self._next = song

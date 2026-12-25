@@ -37,11 +37,12 @@ class PlotComponent(Component):
 
 
 class CarriedComponent(Component):
-    def __init__(self, kind, prize, plot):
+    def __init__(self, kind, prize, plot, compost):
         super().__init__()
         self.kind = kind
         self.prize = prize
         self.plot = plot
+        self.compost = compost
         self.goal = None            # Where to fly once delivered or lost: (x, y).
         self.age = 0.0
 

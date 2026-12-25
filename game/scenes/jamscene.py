@@ -1,9 +1,9 @@
 from engine.ecs import Scene
-from engine.systems.renderer import RenderingSystem
 from game.assets import INK, SCREEN_HEIGHT, SCREEN_WIDTH, Art
 from game.entities import CreateSprite
 from game.systems.effectssystem import EffectsSystem
 from game.systems.menusystem import MenuSystem
+from game.systems.pixelrenderer import PixelRenderingSystem
 from game.systems.transitionsystem import TransitionSystem
 
 
@@ -15,7 +15,7 @@ class JamScene(Scene):
         self.effects = EffectsSystem()
         self.menu = MenuSystem()
         self.transition = TransitionSystem()
-        self.rendering = RenderingSystem()
+        self.rendering = PixelRenderingSystem()
         self.rendering.overrideRenderScale = 3
         self.rendering.backgroundColor = INK
         self.rendering.cameraPosition = [SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2]
