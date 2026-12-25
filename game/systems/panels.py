@@ -228,8 +228,11 @@ class CluePanel(Panel):
             d.ToggleCross(number)
         elif self.age > 0.55 and (Controls.Confirm() or Controls.Notebook()):
             Audio.Play("paper", 0.6)
+            wantsMap = Controls.Notebook()
             self.Close()
             d.ClueClosed()
+            if wantsMap and not self.stack.panels:
+                self.stack.Push(NotebookPanel(d))
 
     def Draw(self, target):
         Dim(target, 170)
@@ -245,10 +248,10 @@ class CluePanel(Panel):
         pf.Draw(target, f"CLUE {len(self.director.found)} OF {len(case.clues) + len(case.file)}", 140, y + 100, SEPIA)
         if clue.shortcuts:
             Stamp(target, "SHORT CUT", 460, y + 104, RED, 1, self.age - 0.35, -6)
-        pf.Draw(target, "Who does it fit? Cross off the ones it can't be.", 320, 168, CREAM, 1, "center", INK)
+        pf.Draw(target, "Whose way to the body goes past it? TAB has the map." if clue.shortcuts else "Who does it fit? Cross off the ones it can't be.", 320, 168, CREAM, 1, "center", INK)
         for i, suspect in enumerate(case.suspects):
             SuspectCard(target, suspect, CardX(i, len(case.suspects)), 200 + int(max(0, 1 - self.age * 5) * 180), i + 1, i in self.director.crossed)
-        KeyRow(target, [("1-" + str(len(case.suspects)), "cross off"), ("SPACE", "drive on")], 320, 340)
+        KeyRow(target, [("1-" + str(len(case.suspects)), "cross off"), ("TAB", "map"), ("SPACE", "drive on")], 320, 340)
 
 
 class NotebookPanel(Panel):

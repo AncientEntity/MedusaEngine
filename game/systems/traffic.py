@@ -62,7 +62,7 @@ class TrafficSystem(EntitySystem):
             pos = LanePoint(a, b, along)
             if inner < math.dist(pos, (x, y)) < outer and all(math.dist(pos, c.parentEntity.position) > 70 for c in currentScene.components[CarComponent]):
                 kind = random.choice(("SALOON", "SALOON", "SALOON", "TAXI", "VAN", "LIMO"))
-                colour = random.choice(("GREY", "GREY", "BLUE", "GREEN", "CREAM", "BLACK", "RED")) if kind != "TAXI" else "YELLOW"
+                colour = random.choice(("GREY", "GREY", "BLUE", "GREEN", "CREAM", "BLACK", "RED")) if kind != "TAXI" else "CREAM"
                 heading = math.atan2(NODES[b][1] - NODES[a][1], NODES[b][0] - NODES[a][0])
                 car = CarComponent(kind, colour, heading)
                 car.velocity = [math.cos(heading) * 90, math.sin(heading) * 90]

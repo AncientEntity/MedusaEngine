@@ -50,6 +50,7 @@ class CaseDirector(EntitySystem):
         self.runaway = None
         self.runner = None
         self.outOfTime = False
+        self.wasBusy = False
         self.hinted = set()
         self.lastTick = 0
 
@@ -111,7 +112,7 @@ class CaseDirector(EntitySystem):
             a = NearestNode(position)
             b = min(STREETS[a], key=lambda n: math.dist(NODES[n], position))
             spot = LanePoint(a, b, GRAPH[a][b][0] * 0.5)
-            ride = CarComponent("TAXI", "YELLOW", math.atan2(NODES[b][1] - NODES[a][1], NODES[b][0] - NODES[a][0]))
+            ride = CarComponent("TAXI", "CREAM", math.atan2(NODES[b][1] - NODES[a][1], NODES[b][0] - NODES[a][0]))
             driver = TrafficComponent(a, b, keep=True)
             driver.cruise = 0.40
             self.scene.CreateEntity("Witness taxi", list(spot), [ride, driver])
@@ -159,10 +160,9 @@ class CaseDirector(EntitySystem):
 
     def CleanerOptions(self):
         """The Cleaner may never burn so much that a careful detective is left guessing, and never the way the killer drove."""
-        burnt = sum(1 for lead in self.scene.components[LeadComponent] if lead.state == BURNT)
-        if burnt >= max(0, len(self.case.clues) - 3):
-            return []
-        return [lead for lead in self.OpenLeads() if not lead.ride and not lead.clue.shortcuts]
+        safe = self.found + [lead.clue for lead in self.OpenLeads()]
+        return [lead for lead in self.OpenLeads() if not lead.ride and not lead.clue.shortcuts
+                and self.case.Solvable([clue for clue in safe if clue is not lead.clue])]
 
     def SpawnCleaner(self):
         x, y = self.car.parentEntity.position
@@ -453,6 +453,10 @@ class CaseDirector(EntitySystem):
     # ------------------------------------------------------------------ every frame
     def Update(self, currentScene : Scene):
         if self.panels.panels or self.panels.whenShut:
+            self.wasBusy = True
+            return
+        if self.wasBusy:  # The key that closed a panel must not also open the next one.
+            self.wasBusy = False
             return
         dt = self.clock.dt
         if Controls.Back() and self.phase in ("leads", "countdown", "lap", "chase"):
@@ -493,7 +497,7 @@ class CaseDirector(EntitySystem):
         if self.leadClock <= 10 and int(self.leadClock) != self.lastTick:
             self.lastTick = int(self.leadClock)
             Audio.Play("clock", 0.6)
-        if self.case.cleaner and self.leadClock < self.case.leadTime - 5 and "cleaner" not in self.hinted:
+        if self.case.cleaner and self.leadClock < self.case.leadTime - 3 and "cleaner" not in self.hinted:
             self.SpawnCleaner()
         if self.leadClock <= 0:
             self.LeadsOver("THE LEADS HAVE GONE COLD. ACCUSE SOMEONE.")

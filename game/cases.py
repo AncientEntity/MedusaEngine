@@ -52,6 +52,19 @@ class Case:
                 nodes, length = Route(self.Stops(suspect), tuple(SHORTCUTS), ["Swan Bridge"] if bridgeUp else [])
                 suspect.window = round(EstimateTime(nodes, length, suspect.driven[0], rain) * suspect.window * 2) / 2
 
+        for clue in clues:
+            if clue.shortcuts:  # Fits anyone whose best way to the body goes over the same ground.
+                clue.allows = {i for i, s in enumerate(suspects) if set(clue.shortcuts) <= self.CutsUsed(s)}
+
+    def Solvable(self, clues):
+        """Whether these clues alone still point at one person. With a plant about, that means the fewest contradictions."""
+        misses = [sum(1 for clue in clues if i not in clue.allows) for i in range(len(self.suspects))]
+        return misses[self.killer] == min(misses) and misses.count(min(misses)) == 1
+
+    def CutsUsed(self, suspect):
+        nodes, _ = Route(self.Stops(suspect), tuple(SHORTCUTS), ["Swan Bridge"] if self.bridgeUp else [])
+        return {GRAPH[a][b][1] for a, b in zip(nodes, nodes[1:])}
+
     def Stops(self, suspect):
         return [suspect.alibi] + ([self.via] if self.via else []) + [self.scene]
 
@@ -95,12 +108,12 @@ def _Campaign():
         "and all three were seen across town just before he died.",
         "F1", [
             S("PROF. ADA QUILL", "Astronomer", {"skin": 0, "hair": "grey", "woman": True, "style": "bun", "glasses": True, "coat": "navy"},
-              "SALOON", "CREAM", "CLOVES", "RIGHT", "A1", 1.48, "I was charting Saturn. Forty students saw me leave the dome.",
+              "SALOON", "CREAM", "CLOVES", "RIGHT", "A1", 1.4, "I was charting Saturn. Forty students saw me leave the dome.",
               confession="Harrow kept finding telescope lenses in fresh graves. My lenses, and my late husband."),
             S("LUCKY MOE BARLOW", "Gambler", {"skin": 1, "hair": "black", "style": "slick", "hat": "fedora", "tache": True, "coat": "plum"},
-              "ROADSTER", "RED", "CIGARS", "LEFT", "B4", 0.62, "I was losing at roulette. Loudly. Ask anyone."),
+              "ROADSTER", "RED", "CIGARS", "LEFT", "B6", 0.76, "I was running for the last train. I lost that too."),
             S("SISTER AGNES", "Chapel warden", {"skin": 3, "hair": "white", "woman": True, "style": "bob", "wide": 1, "coat": "white"},
-              "VAN", "CREAM", "CLOVES", "RIGHT", "D3", 0.6, "Evensong, child. The whole choir was there."),
+              "VAN", "CREAM", "CLOVES", "RIGHT", "D3", 0.7, "Evensong, child. The whole choir was there."),
         ], [
             C("tyre", "TYRE TRACKS", "Narrow tracks beside the grave. No van made these.", Along("F1", "F2", 0.55), {0, 1}),
             C("paint", "PAINT SCRAPE", "CREAM paint on the cemetery gate, still wet.", Along("D1", "E1", 0.62), {0, 2}),
@@ -115,14 +128,14 @@ def _Campaign():
         "And be quick tonight: a BLACK CAR has been seen scrubbing evidence off the streets.",
         "F4", [
             S("SILAS CRANE", "Railwayman", {"skin": 0, "hair": "brown", "style": "short", "hat": "cap", "tache": True, "coat": "navy"},
-              "SALOON", "GREEN", "GIN", "LEFT", "B6", 1.38, "On the platform till the 11:40 left. The guard waved to me.",
+              "SALOON", "GREEN", "GIN", "LEFT", "B6", 1.3, "On the platform till the 11:40 left. The guard waved to me.",
               confession="She stitched up the man I pushed under the 9:15. She was going to say so."),
             S("VIVIAN BELL", "Actress", {"skin": 3, "hair": "blonde", "woman": True, "style": "curls", "coat": "red"},
-              "ROADSTER", "GREEN", "PERFUME", "LEFT", "A3", 0.6, "Curtain call, darling. Two thousand witnesses."),
+              "ROADSTER", "GREEN", "PERFUME", "LEFT", "A3", 0.78, "Curtain call, darling. Two thousand witnesses."),
             S("DR. OTTO KEMP", "Surgeon", {"skin": 1, "hair": "grey", "style": "bald", "glasses": True, "beard": True, "coat": "white"},
-              "SALOON", "CREAM", "CIGARS", "RIGHT", "A5", 0.64, "My plane had just landed. I have the ticket."),
+              "SALOON", "CREAM", "CIGARS", "RIGHT", "A1", 0.74, "Watching Mars through the big lens. It was overdue."),
             S("BRUNO FALK", "Foundry boss", {"skin": 2, "hair": "black", "style": "short", "hat": "bowler", "wide": 1, "coat": "olive"},
-              "VAN", "GREEN", "GIN", "RIGHT", "C6", 0.66, "Pouring iron. You don't walk out on hot iron."),
+              "VAN", "GREEN", "GIN", "RIGHT", "C6", 0.7, "Pouring iron. You don't walk out on hot iron."),
         ], [
             C("habit", "BROKEN BOTTLE", "GIN, cheap and recent. The killer needed courage.", Along("F4", "F5", 0.6), {0, 3}),
             C("witness", "TAXI WITNESS", "\"I saw the driver wave me past with the LEFT hand. Cigarette in it and everything.\"", Along("E4", "E5", 0.4), {0, 1}, moving=True),
@@ -130,7 +143,7 @@ def _Campaign():
             C("tyre", "TYRE TRACKS", "Ordinary SALOON tyres. Not a sports car, not a van.", Along("C4", "C5", 0.5), {0, 2}),
             C("dirt", "CINDERS", "Hot CINDERS shaken from a chassis. The gates of the RAIL YARD are only boards. Somebody drove straight through.",
               Along("C5", "C6", 0.62), {0}, shortcuts=("YARD",)),
-        ], 0, 60, via="C6", viaText="CROWBAR: THE FOUNDRY", cleaner=0.80, stamp="LEFT",
+        ], 0, 60, via="C6", viaText="CROWBAR: THE FOUNDRY", cleaner=0.84, stamp="LEFT",
         reveal=("Boards over the yard gates, cinders in the wheels. The timetable was never wrong.",
                 "The black car left a glove behind. A LEFT glove, worn through at the fingers.",
                 "RADIO, MABEL: Black car? Never heard of one, dear. You do find trouble.")))
@@ -141,14 +154,14 @@ def _Campaign():
         "SWAPPED CARS. So who drove what?",
         "A1", [
             S("ROSA LINDT", "Torch singer", {"skin": 2, "hair": "black", "woman": True, "style": "long", "coat": "red"},
-              "ROADSTER", "RED", "PERFUME", "LEFT", "E3", 1.26, "I sang till late. The club was packed, sugar.", driven=("VAN", "BLUE"),
+              "ROADSTER", "RED", "PERFUME", "LEFT", "E3", 1.22, "I sang till late. The club was packed, sugar.", driven=("VAN", "BLUE"),
               confession="Emil named a star after me, then named another after her. I left by the kitchen and never touched the brakes."),
             S("FELIX MARR", "Saxophonist", {"skin": 1, "hair": "brown", "style": "slick", "tache": True, "coat": "navy"},
-              "VAN", "BLUE", "GIN", "RIGHT", "F5", 0.62, "Tasting wine. It took all evening.", driven=("ROADSTER", "RED")),
+              "VAN", "BLUE", "GIN", "RIGHT", "F5", 0.76, "Tasting wine. It took all evening.", driven=("ROADSTER", "RED")),
             S("COUNTESS ILSE", "Collector", {"skin": 3, "hair": "white", "woman": True, "style": "bun", "coat": "plum"},
-              "LIMO", "CREAM", "PERFUME", "RIGHT", "C4", 0.6, "I was buying a Vermeer. One does not rush a Vermeer."),
+              "LIMO", "CREAM", "PERFUME", "RIGHT", "E6", 0.78, "My yacht had just docked. One does not rush a yacht."),
             S("DUTCH HALE", "Boxer", {"skin": 0, "hair": "red", "style": "short", "wide": 1, "coat": "grey"},
-              "VAN", "GREEN", "CIGARS", "LEFT", "D4", 0.55, "At the bank. Paying in. Honest."),
+              "VAN", "GREEN", "CIGARS", "LEFT", "D4", 0.66, "At the bank. Paying in. Honest."),
         ], [
             C("tyre", "WIDE TRACKS", "Deep, WIDE tracks in the verge. Only a VAN sits this heavy.", Along("A1", "A2", 0.5), {0, 3}),
             C("log", "THE SWAP", "Garage ticket: ROSA took FELIX'S VAN. FELIX took ROSA'S ROADSTER. Read every car clue with that in mind.", Along("B2", "B3", 0.5), {0, 1, 2, 3}),
@@ -157,7 +170,7 @@ def _Campaign():
             C("dirt", "FISH SCALES", "FISH SCALES, then MUD on top. The FISH MARKET cuts under the viaduct, and we both know the PARK TRACK.",
               Along("C2", "D2", 0.12), {0}, shortcuts=("MARKET", "PARK")),
             C("witness", "TAXI WITNESS", "\"Driver signalled with the LEFT hand. Nice rings.\"", Along("A2", "A3", 0.5), {0, 3}, moving=True),
-        ], 0, 60, rain=True, cleaner=0.84, stamp="SHORT",
+        ], 0, 60, rain=True, cleaner=0.90, stamp="SHORT",
         reveal=("Fish on the tyres under the mud. She sang her last note and cut the city in half.",
                 "I got a look at the black car's seat. Pushed RIGHT FORWARD. Our Cleaner is SHORT.",
                 "RADIO, MABEL: You do sound tired, dear. I will send you somewhere nice tomorrow.")))
@@ -171,13 +184,13 @@ def _Campaign():
               "SALOON", "BLUE", "CIGARS", "LEFT", "F4", 1.2, "Handing over a patient at Mercy. They signed for him.",
               confession="Sand foreclosed on the ambulance station. I have jumped that bridge every night for six years."),
             S("HUGO BRIGHT", "Banker", {"skin": 1, "hair": "grey", "style": "slick", "hat": "bowler", "tache": True, "coat": "grey"},
-              "LIMO", "BLUE", "CIGARS", "RIGHT", "A1", 0.66, "Stargazing. A man may look at the stars."),
+              "LIMO", "BLUE", "CIGARS", "RIGHT", "F1", 0.76, "Visiting Mother. She has the plot by the wall."),
             S("PEARL ADAIR", "Croupier", {"skin": 2, "hair": "brown", "woman": True, "style": "curls", "glasses": True, "coat": "olive"},
-              "ROADSTER", "RED", "PERFUME", "LEFT", "A5", 0.64, "I missed my plane. Look, the ticket."),
+              "ROADSTER", "RED", "PERFUME", "LEFT", "A5", 0.72, "I missed my plane. Look, the ticket."),
             S("STAN KOVAC", "Trucker", {"skin": 0, "hair": "black", "style": "short", "hat": "flat", "beard": True, "wide": 1, "coat": "olive"},
-              "VAN", "BLUE", "GIN", "LEFT", "F5", 0.68, "Loading barrels at the winery."),
+              "VAN", "BLUE", "GIN", "LEFT", "F5", 0.74, "Loading barrels at the winery."),
             S("MR. LAMB", "Actuary", {"skin": 3, "hair": "brown", "style": "bald", "glasses": True, "coat": "navy"},
-              "SALOON", "CREAM", "CIGARS", "RIGHT", "D1", 0.6, "I counted herring. It relaxes me."),
+              "SALOON", "CREAM", "CIGARS", "RIGHT", "D1", 0.76, "I counted herring. It relaxes me."),
         ], [
             C("paint", "PAINT SCRAPE", "BLUE paint on the bank steps.", Along("D4", "D5", 0.35), {0, 1, 3}),
             C("habit", "A GLOVE", "A PERFUMED glove, dry and neatly folded, on a wet street. How convenient.", Along("D3", "D4", 0.45), {2}, planted=True),
@@ -186,7 +199,7 @@ def _Campaign():
             C("tyre", "TYRE TRACKS", "SALOON tyres. Plain as bread.", Along("D4", "E4", 0.6), {0, 4}),
             C("dirt", "BENT AXLE PIN", "An axle pin, snapped by a hard landing. Nobody jumps the BROKEN BRIDGE. Somebody did. Twice. Hit the ramp fast.",
               (2120, 1220), {0}, shortcuts=("JUMP",)),
-        ], 0, 62, via="B4", viaText="GUN: THE CASINO", cleaner=0.88, plant=True, stamp="AHEAD",
+        ], 0, 62, via="B4", viaText="GUN: THE CASINO", cleaner=0.94, plant=True, stamp="AHEAD",
         reveal=("Over the broken bridge, there and back. I would have been impressed if it were not for the body.",
                 "The Cleaner beat me to half of these. ALWAYS AHEAD of me, as if they knew where I was being sent.",
                 "RADIO, MABEL: Go home and sleep, dear. There will not be any calls tomorrow.")))
@@ -199,16 +212,16 @@ def _Campaign():
         "Five people have keys to the black car, and I work with all of them. The radio is quiet tonight.",
         "E6", [
             S("CAPT. BRANDT", "Your captain", {"skin": 0, "hair": "grey", "style": "short", "hat": "fedora", "tache": True, "wide": 1, "coat": "grey"},
-              "CLEANER", "BLACK", "VIOLETS", "LEFT", "B4", 0.62, "Poker night. You were invited.", height="TALL"),
+              "CLEANER", "BLACK", "VIOLETS", "LEFT", "B4", 0.74, "Poker night. You were invited.", height="TALL"),
             S("DR. IVOR GAUNT", "Coroner", {"skin": 3, "hair": "white", "style": "bald", "glasses": True, "coat": "white"},
-              "CLEANER", "BLACK", "GIN", "LEFT", "F4", 0.6, "At my slab. My clients don't talk.", height="TALL"),
+              "CLEANER", "BLACK", "GIN", "LEFT", "F1", 0.74, "At the cemetery, returning a client.", height="TALL"),
             S("GUS MALLOY", "Police mechanic", {"skin": 2, "hair": "black", "style": "short", "hat": "flat", "beard": True, "coat": "navy"},
-              "CLEANER", "BLACK", "CIGARS", "LEFT", "C1", 0.58, "Fixing the harbour launch. It took all night.", height="SHORT"),
+              "CLEANER", "BLACK", "CIGARS", "LEFT", "C1", 0.74, "Fixing the harbour launch. It took all night.", height="SHORT"),
             S("MABEL PRICE", "Radio dispatcher", {"skin": 0, "hair": "white", "woman": True, "style": "curls", "headset": True, "coat": "plum"},
               "CLEANER", "BLACK", "VIOLETS", "LEFT", "D6", 1.12, "At my switchboard, dear. Where else would I be?", height="SHORT",
               confession="Eleven years I sent you all to the right address. I only ever had to get there first."),
             S("JACK FINCH", "Reporter", {"skin": 1, "hair": "brown", "style": "slick", "hat": "flat", "coat": "olive"},
-              "CLEANER", "BLACK", "VIOLETS", "RIGHT", "A4", 0.64, "On air at KPM. Check the tapes.", height="SHORT"),
+              "CLEANER", "BLACK", "VIOLETS", "RIGHT", "A4", 0.74, "On air at KPM. Check the tapes.", height="SHORT"),
         ], [
             C("habit", "SWEET WRAPPER", "A VIOLET drop wrapper, folded into a tiny boat.", Along("D6", "D5", 0.55), {0, 3, 4}),
             C("log", "THE CALL LOG", "Every lead you ever chased went out over POLICE RADIO first. Gaunt and Gus don't have a set. The Cleaner does.",
@@ -217,7 +230,7 @@ def _Campaign():
               Along("F5", "F6", 0.7), {3}, shortcuts=("DRAIN", "YARD")),
             C("witness", "TAXI WITNESS", "\"Little thing. Could barely see over the wheel. Called me DEAR.\"", Along("C4", "C5", 0.3), {3}, moving=True),
             C("ash", "LOCKER 40", "The gun locker was opened by somebody SHORT: the high shelf has not been touched.", Along("A5", "A6", 0.7), {2, 3, 4}),
-        ], 3, 66, via="B6", viaText="GUN: GRAND STATION", rain=True, cleaner=0.92, chase=True, file=(left, short), stamp="CAUGHT",
+        ], 3, 66, via="B6", viaText="GUN: GRAND STATION", rain=True, cleaner=0.98, chase=True, file=(left, short), stamp="CAUGHT",
         reveal=("RADIO, MABEL: Oh dear. You had better come and catch me, then.",)))
     return cases
 
@@ -245,7 +258,7 @@ _KINDS = {"ROADSTER": "Light, sharp tracks. A ROADSTER, and in a hurry.", "SALOO
 def GenerateCase(seed, level):
     """level 0 upwards. Tries until one suspect, and only one, fits every clue and can be beaten by car."""
     rng = random.Random(seed)
-    for _ in range(400):
+    for _ in range(8000):
         case = _Attempt(rng, level)
         if case:
             return case
@@ -284,9 +297,11 @@ def _Attempt(rng, level):
     traits = _Traits(rng, count)
     names, roles = rng.sample(_LAST, count), rng.sample(_ROLES, count)
     lines = rng.sample(_LINES, count)
-    slack = max(1.14, 1.30 - level * 0.025)
+    slack = max(1.08, 1.30 - level * 0.03)
     suspects = []
     alibis = [p for p in places[2:] if p != via]
+    # The furthest go last and are used first, so the guilty alibi isn't simply the longest one on the page.
+    alibis.sort(key=lambda p: Route([p] + stops[1:], tuple(SHORTCUTS), closed)[1] * rng.uniform(0.75, 1.1))
     for i in range(count):
         woman = rng.random() < 0.5
         kind, colour, habit, hand = traits[i]
@@ -300,10 +315,12 @@ def _Attempt(rng, level):
                     break
             else:
                 return None
-            window = EstimateTime(nodes, length, kind, rain) * rng.uniform(0.52, 0.68)
+            window = EstimateTime(nodes, length, kind, rain) * rng.uniform(0.66, 0.78)
         suspects.append(Suspect(f"{rng.choice(_FIRST[woman])} {names[i]}", roles[i], RandomFace(rng, woman), kind, colour,
                                 habit, hand, alibi, round(window * 2) / 2, lines[i], confession=rng.choice(_CONFESS)))
     guilty = suspects[0]
+    if max(s.window for s in suspects[1:]) < guilty.window * 0.9:
+        return None
     order = list(range(count))
     rng.shuffle(order)
     suspects = [suspects[i] for i in order]

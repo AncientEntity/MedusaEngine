@@ -35,6 +35,12 @@ class HudSystem(EntitySystem):
     def DrawGates(self, target, camera):
         d = self.director
         t = self.clock.time
+        for cleaner in self.scene.components.get(CleanerComponent, []) + ([d.runaway] if d.phase == "chase" and d.runaway else []):
+            x, y = cleaner.parentEntity.position
+            x, y = round(x - camera[0]), round(y - camera[1]) - 34 + int(math.sin(t * 8) * 2)
+            if -20 < x < VIEW_W + 20 and -20 < y < VIEW_H + 20:
+                pygame.draw.polygon(target, INK, [(x - 9, y - 9), (x + 9, y - 9), (x, y + 6)])
+                pygame.draw.polygon(target, RED, [(x - 6, y - 7), (x + 6, y - 7), (x, y + 3)])
         if d.phase in ("countdown", "lap"):
             for i, node in enumerate(d.stops[d.stopIndex:]):
                 x, y = NODES[node][0] - camera[0], NODES[node][1] - camera[1]
@@ -206,9 +212,11 @@ class HudSystem(EntitySystem):
         if 0 < sx < VIEW_W and 0 < sy < VIEW_H:
             return
         dx, dy = sx - VIEW_W / 2, sy - VIEW_H / 2
-        low = 74 if dy > 0 and self.director.message else 48  # Clear of the radio
+        low = (74 if self.director.message else 48) if dy > 0 else 72  # Clear of the radio and the clock
         k = min((VIEW_W / 2 - 24) / max(1, abs(dx)), (VIEW_H / 2 - low) / max(1, abs(dy)))
         x, y = VIEW_W / 2 + dx * k, VIEW_H / 2 + dy * k
+        if x > VIEW_W - MINI_W - 28:
+            y = min(y, VIEW_H - MINI_H - 48)
         a = math.atan2(dy, dx)
         r = 13 if big else 10
         pygame.draw.circle(target, INK, (x, y), r + 1)
