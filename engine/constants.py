@@ -43,6 +43,10 @@ NET_TICKRATE = 25
 NET_SAFE_PROCESS_DELAY = 0.1
 NET_STALE_DELAY = 3.0
 
+NET_PROCESS_SEND_TIMEOUT = 1000 # ms the engine will wait on a backed up network process before giving up on a control message.
+NET_MAX_MESSAGE_SIZE = 16 * 1024 * 1024 # Largest message (bytes) a server accepts from a client.
+NET_CLIENT_SEND_QUEUE_SIZE = 256 # Unsent messages a TCP client can fall behind by before it's disconnected.
+
 NET_EVENT_NONE = 0
 NET_EVENT_INIT = 1
 NET_EVENT_SNAPSHOT_PARTIAL = 2
@@ -74,6 +78,7 @@ NET_PROCESS_CONNECT_FAIL = 12
 NET_PROCESS_DISCONNECT = 13
 NET_PROCESS_KICK_CLIENT = 14
 NET_PROCESS_EVENT_ON_TRANSPORT_OPEN = 15
+NET_PROCESS_OPEN_FAIL = 16
 
 NET_SUBPROCESS_NAME = "MedusaNetProcess"
 

@@ -7,6 +7,7 @@ class NetworkState:
 
     # Server Events
     serverOnTransportOpen = {} #func(transportName : str)
+    serverOnTransportOpenFail = {} #func(transportName : str)
     onClientConnect = {} #func(clientId : int)
     onClientDisconnect = {} #func(clientId : int)
 

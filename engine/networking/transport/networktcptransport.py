@@ -1,8 +1,10 @@
+import queue
 import socket
 import threading
 import time
 import select
 
+from engine.constants import NET_MAX_MESSAGE_SIZE
 from engine.logging import Log, LOG_WARNINGS, LOG_ERRORS
 from engine.networking.connections.clientconnectionbase import ClientConnectionBase
 from engine.networking.connections.clientconnectionsocket import ClientConnectionSocket
@@ -27,8 +29,13 @@ class NetworkTCPTransport(NetworkTransportBase):
             return
 
         self._socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        self._socket.bind((ip,port))
-        self._socket.listen(listenCount)
+        try:
+            self._socket.bind((ip,port))
+            self._socket.listen(listenCount)
+        except OSError:
+            self._socket.close()
+            self._socket = None
+            raise
         self.active = True
 
         acceptThread = threading.Thread(target=self.ThreadAccept, daemon=True)
@@ -66,8 +73,12 @@ class NetworkTCPTransport(NetworkTransportBase):
 
     def Send(self, message, clientConnection : ClientConnectionSocket) -> None:
         if clientConnection:
-            clientConnection.tcpConnection.sendall(len(message).to_bytes(4, byteorder='big')+message)
-            #clientConnection.tcpConnection.send(message)
+            # Sent by ThreadSendListener, so a client that is slow to read can't hold up everyone else.
+            try:
+                clientConnection.sendQueue.put_nowait(len(message).to_bytes(4, byteorder='big')+message)
+            except queue.Full:
+                Log(f"Client {clientConnection.referenceId} is too far behind, disconnecting it.", LOG_WARNINGS)
+                self._shutdown_connection(clientConnection)
         else:
             self._socket.sendall(len(message).to_bytes(4, byteorder='big')+message) # Probably client not server
             #self._socket.send(message) # Probably client not server
@@ -87,12 +98,34 @@ class NetworkTCPTransport(NetworkTransportBase):
             self.CallHook(self.onClientConnect, (clientConnection,))
             receiveThread = threading.Thread(target=self.ThreadReceiveListener, args=(clientConnection,), daemon=True)
             receiveThread.start()
+            sendThread = threading.Thread(target=self.ThreadSendListener, args=(clientConnection,), daemon=True)
+            sendThread.start()
 
+    def ThreadSendListener(self, connection : ClientConnectionSocket) -> None:
+        while connection.active:
+            try:
+                message = connection.sendQueue.get(timeout=1.0)
+            except queue.Empty:
+                continue # Recheck if the connection is still active.
+            try:
+                connection.tcpConnection.sendall(message)
+            except OSError:
+                self._shutdown_connection(connection)
+                return
+
+    # Makes ThreadReceiveListener fail, which then handles the disconnect in one place.
+    def _shutdown_connection(self, connection : ClientConnectionSocket) -> None:
+        try:
+            connection.tcpConnection.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass # Already closed
 
     def ThreadReceiveListener(self, connection : ClientConnectionSocket) -> None:
         while connection.active:
             try:
                 messageSize = int.from_bytes(self._safe_socket_recv(connection.tcpConnection, 4),byteorder='big')
+                if messageSize > NET_MAX_MESSAGE_SIZE:
+                    raise ConnectionError(f"Message too large: {messageSize}")
                 message = self._safe_socket_recv(connection.tcpConnection, messageSize)
             except Exception:
                 Log(f"Error receiving from client: {connection.referenceId}, assuming disconnect.")

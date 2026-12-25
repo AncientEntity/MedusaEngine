@@ -14,6 +14,7 @@ class Input:
     _actions : dict[str,InputAction] = {}
     _actionList : list[InputAction] = []
     _networkActionState : dict[int, bytearray] = {} # clientId, input state bytes
+    _unsentActionEdges : dict[int, bytearray] = {} # clientId, KEYDOWN/KEYUP bits since the last snapshot was sent.
 
     scroll = 0
     quitPressed = False
@@ -114,8 +115,36 @@ class Input:
                 for func in Input.onWindowResized.values():
                     func()
 
+        # KEYDOWN/KEYUP only last one frame, for other clients that is the frame their snapshot was received.
+        for clientId, actionBytes in Input._networkActionState.items():
+            Input._networkActionState[clientId] = bytearray(state & KEYPRESSED for state in actionBytes)
+
         if NetworkState.clientId != -1:
             Input._networkActionState[NetworkState.clientId] = Input.ActionStateToBytes()
+            Input._RecordActionEdges(NetworkState.clientId)
+
+    # Snapshots are sent less often than frames happen, so remember KEYDOWN/KEYUP until one is sent.
+    @staticmethod
+    def _RecordActionEdges(clientId):
+        actionBytes = Input._networkActionState[clientId]
+        edges = Input._unsentActionEdges.setdefault(clientId, bytearray(len(actionBytes)))
+        for i in range(len(actionBytes)):
+            edges[i] |= actionBytes[i] & (KEYDOWN | KEYUP)
+
+    # Action states to put in a snapshot, includes any KEYDOWN/KEYUP since the last time this was called.
+    @staticmethod
+    def TakeNetworkActionState():
+        actionStates = {}
+        for clientId, actionBytes in Input._networkActionState.items():
+            edges = Input._unsentActionEdges.get(clientId, bytes(len(actionBytes)))
+            actionStates[clientId] = bytearray((state & KEYPRESSED) | edge for state, edge in zip(actionBytes, edges))
+        Input._unsentActionEdges = {}
+        return actionStates
+
+    @staticmethod
+    def RemoveNetworkActionState(clientId):
+        Input._networkActionState.pop(clientId, None)
+        Input._unsentActionEdges.pop(clientId, None)
 
     @staticmethod
     def IsKeyState(key : int, targetState : int) -> bool:
@@ -145,14 +174,14 @@ class Input:
         return Input._networkActionState[clientId][Input._actions[actionName]._id] & KEYPRESSED
     @staticmethod
     def ActionDown(actionName : str, clientId=None) -> bool:
-        if clientId is None:
+        if clientId is None or clientId == -1:
             return Input.KeyDown(Input._actions[actionName].activeBind)
         if clientId not in Input._networkActionState or len(Input._networkActionState[clientId]) == 0:
             return False
         return Input._networkActionState[clientId][Input._actions[actionName]._id] & KEYDOWN
     @staticmethod
     def ActionUp(actionName : str, clientId=None) -> bool:
-        if clientId is None:
+        if clientId is None or clientId == -1:
             return Input.KeyUp(Input._actions[actionName].activeBind)
         if clientId not in Input._networkActionState or len(Input._networkActionState[clientId]) == 0:
             return False
@@ -167,11 +196,18 @@ class Input:
     def UpdateNetworkActionState(networkActionState : dict[int, bytearray]):
         for clientId, actionBytes in networkActionState.items():
             if len(actionBytes) == 0: # If no action bytes provided, client disconnected.
-                if clientId in Input._networkActionState:
-                    Input._networkActionState.pop(clientId)
+                Input.RemoveNetworkActionState(clientId)
+                continue
+            if len(actionBytes) != len(Input._actionList):
+                Log(f"Ignored input from client {clientId}, expected {len(Input._actionList)} actions but got {len(actionBytes)}", LOG_WARNINGS)
                 continue
 
-            Input._networkActionState[clientId] = actionBytes
+            # More than one snapshot can arrive in a frame, so keep KEYDOWN/KEYUP from the earlier ones.
+            newState = bytearray(actionBytes)
+            for i, state in enumerate(Input._networkActionState.get(clientId, b"")):
+                newState[i] |= state & (KEYDOWN | KEYUP)
+            Input._networkActionState[clientId] = newState
+            Input._RecordActionEdges(clientId)
 
     @staticmethod
     def GetNetworkActionState():

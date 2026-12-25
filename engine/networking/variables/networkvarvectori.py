@@ -1,6 +1,3 @@
-import struct
-import time
-
 from engine.networking.variables.networkvarvector import NetworkVarVector, WrappedList
 from engine.tools.math import Distance, MoveTowards
 
@@ -11,33 +8,30 @@ class NetworkVarVectorInterpolate(NetworkVarVector):
         self.interpolateSpeed = 0.45
         self.interpolateMaxDistance = 50
         self.interpolateMinDistance = 5
-        self._interpolatePosition = defaultValue[:]
-        self._lastInterpolateTime = time.time()
+        self._interpolatePosition = list(defaultValue)
 
         self.minByteChangeDifference = None
 
     def Set(self, value : list, modified=True):
         super().Set(value, modified)
-        if not isinstance(value, WrappedList): # we might not need this depending on how WrappedList takes in a value...
-            self._interpolatePosition = self.value[:]
-        else:
-            self._interpolatePosition = self.value[:].interp
+        self._interpolatePosition = self.value[:]
 
+    # Reading never moves the interpolation, only Tick does.
     def Get(self):
-        if self.hasAuthority:
-            return WrappedList(self.value,self.value, self)
-        else:
-            distance = Distance(self._interpolatePosition, self.value)
-            if distance > self.interpolateMaxDistance:
-                self._interpolatePosition = self.value[:]
-                return self._interpolatePosition
-            if distance < self.interpolateMinDistance:
-                distance = self.interpolateMinDistance
+        currentValue = self.value if self.hasAuthority else self._interpolatePosition
+        return WrappedList(currentValue, currentValue, self)
 
-            curTime = time.time()
-            self._interpolatePosition = MoveTowards(self._interpolatePosition, self.value, self.interpolateSpeed*(curTime-self._lastInterpolateTime)*distance)
-            self._lastInterpolateTime = curTime
-            return WrappedList(self._interpolatePosition,self._interpolatePosition, self)
+    def Tick(self, deltaTime : float):
+        if self.hasAuthority:
+            return
+
+        distance = Distance(self._interpolatePosition, self.value)
+        if distance > self.interpolateMaxDistance:
+            self._interpolatePosition = self.value[:]
+            return
+
+        step = self.interpolateSpeed * deltaTime * max(distance, self.interpolateMinDistance)
+        self._interpolatePosition = MoveTowards(self._interpolatePosition, self.value, step)
 
 if __name__ == '__main__':
     t = NetworkVarVectorInterpolate()
