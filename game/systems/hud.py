@@ -100,9 +100,9 @@ class HudSystem(EntitySystem):
                 s.blit(full, (x + shake, y))
             else:
                 s.blit(empty, (x + 1, y + 1))
-        top = 66 + (10 if run.maxHearts > 7 else 0)
-        pixelfont.Write(s, HEROES[run.hero]["name"], 9, top, Pal.FOG)
-        pixelfont.Write(s, f"Damage {run.power}", 9, top + 10, Pal.FOG)
+        if run.maxHearts <= 7:              # A second row of hearts takes the name's place
+            pixelfont.Write(s, HEROES[run.hero]["name"], 9, 66, Pal.FOG)
+        pixelfont.Write(s, f"Damage {run.power}", 9, 76, Pal.FOG)
 
         s.blit(assets.Surface("ui_coin"), (9, 92))
         pixelfont.Write(s, str(run.gold), 21, 93, Pal.GOLD)

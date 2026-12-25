@@ -190,7 +190,8 @@ class DirectorSystem(EntitySystem):
                 scene.fx.Banner("YOU BREAK IT, YOU BUY IT", Pal.GOLD, 2.4)
                 offers = self._RollRelics(3, 0.35)
                 for x, item in zip((40, 88, 136, 184), offers + ["potion"]):
-                    price = 15 if item == "potion" else 45 if RELICS[item][2] else 30
+                    price = 20 if item == "potion" else 70 if RELICS[item][2] else 45
+                    price = price * (3 + room.act) // 4
                     self._AddPedestal(item, x, 112, price * (2 if scene.run.curse >= 5 else 1))
             else:
                 scene.fx.Banner("A QUIET CAMP", Pal.ORANGE, 2.0)
