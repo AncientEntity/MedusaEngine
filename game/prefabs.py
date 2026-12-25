@@ -1,60 +1,83 @@
-import random
-
-from engine.components.rendering.particlecomponent import ParticleEmitterComponent, Particle
-from engine.datatypes.sprites import AnimatedSprite
-from engine.ecs import Entity
-from engine.engine import Engine
-from engine.systems import physics
-from engine.systems.physics import PhysicsComponent
-from engine.systems.renderer import SpriteRenderer
-from game import assets
-from game.systems import playersystem
-from game.systems.NPCSystem import NPCComponent
-
-def CreatePlayer(scene):
-    physicsComponent = physics.PhysicsComponent()
-    physicsComponent.gravity = (0,500)
-    physicsComponent.bounds = [10,16]
-    physicsComponent.offset = (0,6)
-    physicsComponent.collidesWithLayers = [1]
-    physicsComponent.triggersWithLayers = [0]
-    physicsComponent.physicsLayer = 0
-    physicsComponent.mapToSpriteOnStart = False
-    def TriggersSomething(self,other):
-        if(other.parentEntity.name == "SkeletonEnemy"):
-            scene.DeleteEntity(other.parentEntity)
-    physicsComponent.onTriggerStart.append(TriggersSomething)
-
-    return scene.CreateEntity(name="Player",position=[0,0],components=[SpriteRenderer(None),playersystem.PlayerComponent(),physicsComponent])
+"""Builds the entities of a night."""
+from engine.components.rendering.spriterenderer import SpriteRenderer
+from engine.datatypes.assetmanager import assets
+from game.assets import Art
+from game.components.actors import CatComponent, DepthComponent, DogComponent, ItemComponent
+from game.components.kitchen import DoorComponent, StationComponent
+from game.constants import TILE, TileCentre
+from game.content.grid import FURNITURE
 
 
-def CreateSkeleton(scene):
-    npcComponent = NPCComponent()
-
-    npcComponent.idleAnim = AnimatedSprite([assets.dungeonTileSet["skelet_idle_anim_f0"],assets.dungeonTileSet["skelet_idle_anim_f1"],assets.dungeonTileSet["skelet_idle_anim_f2"],assets.dungeonTileSet["skelet_idle_anim_f3"]],6)
-    npcComponent.runAnim = AnimatedSprite([assets.dungeonTileSet["skelet_run_anim_f0"],assets.dungeonTileSet["skelet_run_anim_f1"],assets.dungeonTileSet["skelet_run_anim_f2"],assets.dungeonTileSet["skelet_run_anim_f3"]],9)
-
-    def SkeletonBehaviour(self : NPCComponent):
-        if(self.speed > 0 and self.parentEntity.GetComponent(PhysicsComponent).IsTouchingDirection('right')):
-            self.speed = -self.speed
-        elif(self.speed < 0 and self.parentEntity.GetComponent(PhysicsComponent).IsTouchingDirection('left')):
-            self.speed = -self.speed
-        self.parentEntity.GetComponent(PhysicsComponent).Move((self.speed*Engine._instance.deltaTime,0))
-
-    npcComponent.behaviourTick = SkeletonBehaviour
-
-    t = scene.CreateEntity("SkeletonEnemy",position=[0,0],components=[SpriteRenderer(npcComponent.idleAnim),npcComponent,physics.PhysicsComponent(gravity=(0,250))])
-    t.GetComponent(PhysicsComponent).collidesWithLayers = [1,2]
-    t.GetComponent(PhysicsComponent).triggersWithLayers = [0,2]
-    t.GetComponent(PhysicsComponent).physicsLayer = 0
-    t.GetComponent(PhysicsComponent).mapToSpriteOnStart = False
-    t.GetComponent(PhysicsComponent).bounds = [10,16]
-    return t
-
-def CreateParticleTestPrefab(scene):
-    particleComponent = ParticleEmitterComponent()
+def Renderer(name=None):
+    """A renderer that takes bare surfaces, which are shared and cost nothing to swap."""
+    renderer = SpriteRenderer(None)
+    renderer.sprite = Art(name) if name else None
+    return renderer
 
 
-    particleComponent.sprite.SetColor((random.randint(0,255),random.randint(0,255),random.randint(0,255)))
+def CreateCat(entity, currentScene):
+    entity.name = "Cat"
+    body, held = Renderer("cat0_down_walk0"), Renderer()
+    body.offset = [0, -7]
+    held.offset = [0, -20]
+    cat = CatComponent(body, held)
+    currentScene.AddComponents([body, held, cat, DepthComponent([body, held])], entity)
+    return entity
 
-    return scene.CreateEntity("PARTICLE",[0,0],components=[particleComponent])
+
+assets.prefabs["cat"] = CreateCat
+
+
+def CreateDog(currentScene, breed, sleeper, route):
+    body = Renderer(f"dog_{breed}_idle0")
+    body.offset = [0, -5]
+    dog = DogComponent(breed, route, sleeper, body)
+    currentScene.CreateEntity("Dog " + breed, TileCentre(*route[0]), [body, dog, DepthComponent([body])])
+    return dog
+
+
+def CreateItem(currentScene, item, start, end, duration):
+    body = Renderer(item.sprite)
+    body.offset = [0, -3]
+    component = ItemComponent(item, body, start[:], end[:], duration)
+    currentScene.CreateEntity("Item " + item.name, start[:], [body, component, DepthComponent([body], bias=-2)])
+    return component
+
+
+def CreateStation(currentScene, kind, tile, ingredient):
+    art = {"crate": "crate", "hatch": None, "stove": "stove", "fan": "fan_off"}.get(kind, kind)
+    body = Renderer(art)
+    if body.sprite:     # Stand it on the bottom of its tile
+        body.offset = [0, TILE // 2 - body.sprite.get_height() / 2]
+    station = StationComponent(kind, tile, body, ingredient)
+    renderers = [body]
+    if kind == "crate":
+        label = Renderer("food_" + ingredient)
+        label.offset = [0, -4]
+        renderers.append(label)
+    elif kind in ("counter", "board"):
+        station.itemRenderer = Renderer()
+        station.itemRenderer.offset = [0, -8]
+        renderers.append(station.itemRenderer)
+    currentScene.CreateEntity("Station " + kind, TileCentre(*tile),
+                              renderers + [station, DepthComponent(renderers, static=True)])
+    return station
+
+
+def CreateFurniture(currentScene, char, tile, isLeft, isRight):
+    """Shelves, tables and so on. Tables and sofas join up with their neighbours."""
+    name = FURNITURE[char]
+    if char == "Q":
+        name += "_l" if not isLeft else "_r" if not isRight else "_m"
+    body = Renderer(name)
+    body.offset = [0, TILE // 2 - body.sprite.get_height() / 2]
+    currentScene.CreateEntity("Furniture " + name, TileCentre(*tile), [body, DepthComponent([body], static=True)])
+
+
+def CreateDoor(currentScene, tile, isOpen, isVertical):
+    side = "v" if isVertical else "h"
+    body = Renderer(f"door_{side}_shut")
+    body.offset = [0, TILE // 2 - body.sprite.get_height() / 2]
+    door = DoorComponent(tile, isOpen, body, isVertical)
+    currentScene.CreateEntity("Door", TileCentre(*tile), [body, door, DepthComponent([body], bias=-6, static=True)])
+    return door

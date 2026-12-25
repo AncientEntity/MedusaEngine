@@ -1,4 +1,24 @@
+"""Art lookups. Everything lives on one sheet, built by game/tools/makeart.py."""
+import pygame
+
 from engine.datatypes.spritesheet import SpriteSheet
 
-dungeonTileSet = SpriteSheet("game/art/0x72_DungeonTilesetII_v1.7.png",-1,"game/art/tile_list_v1.7")
-worldTileset = SpriteSheet("game/art/world_tileset.png",16)
+_sheet = SpriteSheet("game/art/sprites.png", -1, "game/art/sprites.txt")
+_cache = {}
+
+
+def Art(name, flip=False, white=False):
+    """A sprite as a surface in the display's format. Shared, so never draw onto it."""
+    key = (name, flip, white)
+    if key not in _cache:
+        surface = _sheet[name].convert_alpha()
+        if flip:
+            surface = pygame.transform.flip(surface, True, False)
+        if white:
+            surface.fill((255, 255, 255, 0), special_flags=pygame.BLEND_RGBA_MAX)
+        _cache[key] = surface
+    return _cache[key]
+
+
+def HasArt(name):
+    return name in _sheet.sprites
