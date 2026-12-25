@@ -6,7 +6,7 @@ from game import sound
 from game.components.actors import DogComponent
 from game.constants import AMBER, LIME, MINT, RED, TileCentre
 from game.content.levels import ENDLESS_DOGS, ENDLESS_MENU
-from game.content.recipes import DISHES
+from game.content.recipes import DISHES, Contains, DishFor
 from game.savedata import save
 
 LAST_CALL = 30          # Seconds left when the clock starts to hurry you
@@ -49,6 +49,13 @@ class NightSystem(EntitySystem):
 
     def IsWanted(self, dish):
         return any(ticket.dish == dish for ticket in self.OpenTickets())
+
+    def NeedsMore(self, contents):
+        """True if nobody ordered this pan as it is, but somebody ordered what it's on the way to becoming."""
+        dish = DishFor(contents)
+        if dish is None or self.IsWanted(dish):
+            return False
+        return any(Contains(DISHES[ticket.dish].ingredients, contents) for ticket in self.OpenTickets())
 
     def NextOrder(self):
         if not self.level.endless:

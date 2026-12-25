@@ -20,6 +20,7 @@ class StationComponent(Component):
         self.over = 0.0             # Seconds past done
         self.lid = False
         self.isBurnt = False
+        self.isWaiting = False      # Good enough to eat, but an order needs more in it. Won't finish or burn.
 
         # Fan
         self.isOn = False
@@ -35,7 +36,7 @@ class StationComponent(Component):
         return 4.0 + 3.0 * len(self.contents)
 
     def IsDone(self):
-        return self.dish is not None and self.progress >= self.Total() and not self.isBurnt
+        return (self.dish is not None and self.progress >= self.Total() and not self.isBurnt and not self.isWaiting)
 
     def Smell(self):
         if not self.contents:
@@ -49,7 +50,7 @@ class StationComponent(Component):
     def Empty(self):
         self.contents = []
         self.progress = self.over = 0.0
-        self.lid = self.isBurnt = False
+        self.lid = self.isBurnt = self.isWaiting = False
 
     def TakeDish(self):
         item = Item(self.dish, isDish=True)

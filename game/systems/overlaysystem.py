@@ -118,7 +118,7 @@ class OverlaySystem(EntitySystem):
         width = 11 * len(stove.contents)
         for i, key in enumerate(stove.contents):
             canvas.blit(Art("mini_" + key.replace("*", "_cut")), (x - width // 2 + i * 11, top + 1))
-        if stove.dish is None and stove.progress >= stove.Total():
+        if (stove.dish is None or stove.isWaiting) and stove.progress >= stove.Total():
             if int(currentScene.time * 3) % 2:     # Waiting for the rest of the recipe
                 text.Draw(canvas, "+?", (x, top + 10), AMBER, outline=INK, align=0.5)
         else:

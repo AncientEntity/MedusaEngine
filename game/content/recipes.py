@@ -47,7 +47,7 @@ LID_SMELL = 0.18
 CARRY_SMELL = 0.3       # Smell of a dish off the heat, as a fraction of its cooking smell.
 
 
-def _Contains(outer, inner):
+def Contains(outer, inner):
     outer = list(outer)
     for name in inner:
         if name not in outer:
@@ -67,7 +67,7 @@ def DishFor(contents):
 
 def CanAdd(contents, ingredient):
     wanted = list(contents) + [ingredient]
-    return any(_Contains(dish.ingredients, wanted) for dish in DISHES.values())
+    return any(Contains(dish.ingredients, wanted) for dish in DISHES.values())
 
 
 class Item:

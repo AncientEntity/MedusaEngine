@@ -51,6 +51,7 @@ class KitchenSystem(EntitySystem):
         delta = self.game.deltaTime * (LID_SPEED if stove.lid else 1.0)
         position = TileCentre(*stove.tile)
         wasDone = stove.IsDone()
+        stove.isWaiting = currentScene.night.NeedsMore(stove.contents)
 
         if stove.isBurnt:
             if random.random() < self.game.deltaTime * 14:

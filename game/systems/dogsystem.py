@@ -36,6 +36,8 @@ EAT_TIME = 2.6
 EAT_TIME_LID = 4.6
 SCRAP_NAP = 7.0         # Sleep after a pan that wasn't finished
 CATCH_RANGE = 12
+CHASE_TIME = 8.0        # Then it runs out of breath...
+BREATH_TIME = 3.0       # ...and won't start another for this long
 AWAKE = ("patrol", "track", "investigate", "chase", "search", "return")
 
 
@@ -73,7 +75,8 @@ class DogSystem(EntitySystem):
     def Look(self, currentScene, dog):
         cat = currentScene.cat
         delta = self.game.deltaTime
-        distance = self.CanSee(currentScene, dog, cat)
+        dog.breathTimer = max(0.0, dog.breathTimer - delta)
+        distance = self.CanSee(currentScene, dog, cat) if dog.breathTimer <= 0 else None
         if dog.state == "chase":
             if distance is not None:
                 dog.unseenTimer = 0.0
@@ -156,6 +159,7 @@ class DogSystem(EntitySystem):
         dog.awareness = 1.0
         dog.timer = 0.4         # A beat for the player to react
         dog.unseenTimer = 0.0
+        dog.chaseTimer = 0.0
         dog.thinkTimer = 0.0
         dog.path = []
         dog.lastSeen = TileAt(currentScene.cat.parentEntity.position)
@@ -266,6 +270,17 @@ class DogSystem(EntitySystem):
         reach = CATCH_RANGE if not cat.box else TILE * 1.3
         if math.dist(here, position) < reach and (cat.box is None or dog.unseenTimer == 0.0):
             currentScene.CatchCat(dog)
+            return
+        dog.chaseTimer += delta
+        if dog.chaseTimer > CHASE_TIME:
+            dog.state = "search"
+            dog.timer = BREATH_TIME
+            dog.path = []
+            dog.baseAngle = dog.angle
+            dog.awareness = 0.0
+            dog.breathTimer = BREATH_TIME
+            currentScene.fx.Say(here, "*pant pant*", MIST)
+            sound.Play("sniff", 0.5, here)
             return
         if dog.unseenTimer > 1.5:
             dog.state = "search"

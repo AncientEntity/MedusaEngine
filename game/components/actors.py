@@ -48,6 +48,8 @@ class DogComponent(Component):
         self.numb = 0.0             # Ignoring smells for this long
         self.thinkTimer = 0.0
         self.unseenTimer = 0.0
+        self.chaseTimer = 0.0       # How long this chase has gone on
+        self.breathTimer = 0.0      # Out of puff, and not looking for trouble
         self.lastSeen = None
         self.food = None            # What it's eating
         self.puzzled = 0.0
