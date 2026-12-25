@@ -212,6 +212,7 @@ class Engine:
     def CreateDisplay(self):
         self.displayFlags = pygame.FULLSCREEN if self._game.startFullScreen else 0
         self.displayFlags |= pygame.RESIZABLE if self._game.resizableWindow and not IsPlatformWeb() else 0
+        self.displayFlags |= pygame.SCALED if self._game.scaledWindow and not IsPlatformWeb() else 0
         vsyncValue = 1 if self._game.vsync and not self.headless else 0
         self.display = pygame.display.set_mode(self._game.windowSize, self.displayFlags, vsync=vsyncValue)
         pygame.display.set_caption(

@@ -16,7 +16,8 @@ class BulletGame(Game):  # main.py starts whatever has this name
         self.startingSplashMode = SPLASH_ALWAYS
         self.windowSize = (SCREEN_SIZE[0] * SCREEN_SCALE, SCREEN_SIZE[1] * SCREEN_SCALE)
         self.icon = pygame.image.load("game/art/icon.png")
-        self.vsync = False  # A plain window doesn't get vsync, and without it nothing would limit the frame rate
+        self.scaledWindow = True  # Fullscreen needs it, see FadeSystem.ToggleFullscreen
+        self.vsync = False  # targetFps limits the frame rate instead
         self.targetFps = 60
 
         self.inputActions["pause"] = InputAction("pause", pygame.K_ESCAPE)

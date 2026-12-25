@@ -51,11 +51,12 @@ class FadeSystem(EntitySystem):
         fullscreen = not self.game.display.get_flags() & pygame.FULLSCREEN
         size = (SCREEN_SIZE[0] * SCREEN_SCALE, SCREEN_SIZE[1] * SCREEN_SCALE)
         # SCALED keeps the size and mouse position the game sees the same, whatever the monitor is.
+        # The window has to stay SCALED when windowed too, as SDL can't change a plain window to SCALED.
         try:
-            self.game.display = pygame.display.set_mode(size, pygame.FULLSCREEN | pygame.SCALED if fullscreen else 0)
+            self.game.display = pygame.display.set_mode(size, pygame.SCALED | (pygame.FULLSCREEN if fullscreen else 0))
         except pygame.error as error:
             Log(f"Couldn't change to fullscreen: {error}", LOG_WARNINGS)
-            self.game.display = pygame.display.set_mode(size)
+            self.game.display = pygame.display.set_mode(size, pygame.SCALED)
         pygame.mouse.set_visible(False)
 
     def DrawFade(self, target):

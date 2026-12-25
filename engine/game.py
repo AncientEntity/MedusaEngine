@@ -16,6 +16,7 @@ class Game:
         self.windowSize : tuple(int) = (800,600)
         self.startFullScreen = False
         self.resizableWindow = False # Will not be enabled on web platform
+        self.scaledWindow = False # pygame.SCALED, keeps windowSize the same in fullscreen. Must be on from the start to switch to it later.
         self.vsync = True # Overrides self.targetFps except on headless where there is nothing to vsync to.
         self.targetFps = 60  # Will be overriden by self.targetFps, except on headless where there is nothing to vsync to.
 
