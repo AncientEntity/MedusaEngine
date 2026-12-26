@@ -6,7 +6,7 @@ import pygame
 from engine.components.rendering.spriterenderer import SpriteRenderer
 from engine.ecs import Component, EntitySystem, Scene
 from engine.input import Input
-from game import pixelfont
+from game import difficulty, pixelfont
 from game.audio import Sfx
 from game.savedata import save
 from game.settings import *
@@ -47,7 +47,8 @@ class MenuComponent(Component):
         self.height = self.head + top + len(items) * ROW + 9
 
 
-def SettingsItems():
+def SettingsItems(onDifficulty=None):
+    """onDifficulty() runs after the difficulty changes."""
     def Volume(key):
         def Adjust(step):
             save[key] = max(0, min(10, save[key] + step))
@@ -58,9 +59,15 @@ def SettingsItems():
         save["shake"] = not save["shake"]
         save.Save()
 
+    def AdjustDifficulty(step):
+        difficulty.Step(step)
+        if onDifficulty:
+            onDifficulty()
+
     def Bar(name, key):
         return lambda: f"{name}  < {pixelfont.FULL * save[key]}{pixelfont.EMPTY * (10 - save[key])} >"
-    return [Item(Bar("Music", "music"), onAdjust=Volume("music")),
+    return [Item(lambda: f"Difficulty  < {difficulty.Current().name} >", onAdjust=AdjustDifficulty),
+            Item(Bar("Music", "music"), onAdjust=Volume("music")),
             Item(Bar("Sound", "sfx"), onAdjust=Volume("sfx")),
             Item(lambda: f"Screen shake  < {'on' if save['shake'] else 'off'} >", ToggleShake, ToggleShake)]
 

@@ -12,6 +12,7 @@ class BallComponent(Component):
         self.spin = 0.0
         self.trail = []
         self.stuckTime = 0.0
+        self.slingHits = 0          # Slingshots hit since it last left them, for a flipper or up the table
         self.grace = 0.0            # Draining is free while above 0
         self.touchedFlipper = True
 

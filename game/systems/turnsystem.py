@@ -4,7 +4,7 @@ import random
 
 from engine.components.rendering.spriterenderer import SpriteRenderer
 from engine.ecs import EntitySystem, Scene
-from game import assets
+from game import assets, difficulty
 from game.audio import Sfx
 from game.components.gameplay import MonsterComponent, BossComponent
 from game.monsters import KINDS, FLIGHT
@@ -68,7 +68,7 @@ class TurnSystem(EntitySystem):
         return monster
 
     def SpawnBoss(self, boss):
-        hp = int(boss.hp * (1.35 if self._scene.run.curse >= 2 else 1))
+        hp = int(boss.hp * (1.35 if self._scene.run.curse >= 2 else 1) * difficulty.Current().bossHealth)
         position = self._BossPosition(6, 1)
         disc = Disc(position[0], position[1], 18, 0.8)
         monster = BossComponent(boss, 6, 1, disc, hp)

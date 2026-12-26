@@ -29,11 +29,11 @@ HEROES = {
     "knight": dict(name="Sir Rolland", hearts=6, power=1, radius=5, relic=None,
                    text="A brave knight, now rather round.", unlock=""),
     "golem": dict(name="Cobble", hearts=5, power=2, radius=6, relic=None,
-                  text="Big and heavy. Hits for 2, with 5 hearts.", unlock="Beat the Gaoler"),
+                  text="Big and heavy. Hits for 2, but has fewer hearts.", unlock="Beat the Gaoler"),
     "imp": dict(name="Pip & Pop", hearts=4, power=1, radius=5, relic="twin",
-                text="Twins: two balls at every launch, 4 hearts.", unlock="Beat the Brood Mother"),
+                text="Twins: two balls at every launch, but few hearts.", unlock="Beat the Brood Mother"),
     "witch": dict(name="Hexa", hearts=5, power=1, radius=5, relic="thunder",
-                  text="Her bumpers throw lightning. 5 hearts.", unlock="Beat the Pinball Wizard"),
+                  text="Her bumpers throw lightning. Fewer hearts.", unlock="Beat the Pinball Wizard"),
 }
 
 CURSES = ["No curse", "Bigger waves", "Bosses are tougher", "One heart fewer", "Monsters +1 health", "All prices double"]

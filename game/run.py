@@ -1,4 +1,5 @@
 """The state of one climb: health, gold, relics and score. Lives as long as its DungeonScene."""
+from game import difficulty
 from game.relics import RELICS, HEROES
 from game.rooms import Room
 from game.savedata import save
@@ -9,7 +10,8 @@ class Run:
         info = HEROES[hero]
         self.hero = hero
         self.curse = curse
-        self.maxHearts = info["hearts"] - (1 if curse >= 3 else 0)
+        self._bonusHearts = difficulty.Current().hearts
+        self.maxHearts = info["hearts"] - (1 if curse >= 3 else 0) + self._bonusHearts
         self.hearts = self.maxHearts
         self.power = info["power"]
         self.ballRadius = info["radius"]
@@ -45,6 +47,13 @@ class Run:
         before = self.hearts
         self.hearts = min(self.maxHearts, self.hearts + amount)
         return self.hearts - before
+
+    def ApplyDifficulty(self):
+        """After a change mid-run. Added hearts start empty, so switching back and forth can't heal."""
+        bonus = difficulty.Current().hearts
+        self.maxHearts += bonus - self._bonusHearts
+        self._bonusHearts = bonus
+        self.hearts = min(self.hearts, self.maxHearts)
 
     def MaxCharge(self):
         return 6 if self.Has("overload") else 3

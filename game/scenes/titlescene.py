@@ -4,7 +4,7 @@ import pygame
 from engine.components.rendering.spriterenderer import SpriteRenderer
 from engine.components.rendering.textrenderer import TextRenderer
 from engine.ecs import EntitySystem
-from game import assets, pixelfont
+from game import assets, difficulty, pixelfont
 from game.audio import Music, MusicSystem, Sfx
 from game.relics import HEROES, CURSES
 from game.savedata import save
@@ -214,8 +214,9 @@ class TitleScene(SafeScene):
             text = info["text"] if unlocked else info["unlock"] + " to unlock."
             for i, line in enumerate(pixelfont.Wrap(text, menu.width - 30)):
                 pixelfont.Write(surface, line, middle, 102 + i * 10, Pal.FOG, 0.5)
-            for i in range(info["hearts"]):
-                surface.blit(assets.Surface("ui_heart"), (middle - info["hearts"] * 5 + i * 10, 124))
+            hearts = info["hearts"] + difficulty.Current().hearts
+            for i in range(hearts):
+                surface.blit(assets.Surface("ui_heart"), (middle - hearts * 5 + i * 10, 124))
 
         items = [Item(lambda: f"<  {HEROES[Name()]['name'] if Name() in save['unlocked'] else '???'}  >", Start, Choose)]
         if save["maxCurse"]:

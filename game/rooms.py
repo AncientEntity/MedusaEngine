@@ -98,14 +98,17 @@ class Room:
             layout = ["".join(swap.get(c, c) for c in row.ljust(13, ".")[::-1]) for row in layout]
         return layout
 
-    def Waves(self, curse):
+    def Waves(self, curse, size=1.0):
+        """size scales how many monsters come."""
         if not self.IsFight():
             return []
         if self.act == 1 and self.step == 0:
-            return [["skeleton"] * 3, ["skeleton", "bat", "skeleton", "bat"]]
+            waves = [["skeleton"] * 3, ["skeleton", "bat", "skeleton", "bat"]]
+            return [wave[:round(len(wave) * size)] for wave in waves]
         budgets = [b + (1 if curse >= 1 else 0) for b in BUDGETS[(self.act, self.step)]]
         if self.kind == "elite":
             budgets = [b + 1 + self.act for b in budgets]
+        budgets = [round(b * size) for b in budgets]
         waves = []
         pool = POOLS[(self.act, self.step)]
         newest = pool[-1] if self.step else pool[2]

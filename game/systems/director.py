@@ -4,7 +4,7 @@ import random
 
 from engine.components.rendering.spriterenderer import SpriteRenderer
 from engine.ecs import EntitySystem, Scene
-from game import assets
+from game import assets, difficulty
 from game.audio import Sfx, Music
 from game.components.gameplay import FixtureComponent, PedestalComponent, DoorComponent
 from game.monsters import BOSSES
@@ -118,7 +118,7 @@ class DirectorSystem(EntitySystem):
             for cell in random.sample(cells, min(2, len(cells))):
                 self._AddFixture("keg", 7, *cell)
 
-        self.waves = room.Waves(run.curse)
+        self.waves = room.Waves(run.curse, difficulty.Current().waveSize)
         for index, nextRoom in enumerate(room.Next()):
             if nextRoom:
                 self._AddDoor(index, nextRoom)
@@ -312,7 +312,7 @@ class DirectorSystem(EntitySystem):
             return
         foes = [m for m in self._scene.turns.monsters if m.kindName not in ("bolt", "orb")]
         if self.waves:
-            if len(foes) <= 1 or self.turnsSinceWave >= 8:
+            if len(foes) <= 1 or self.turnsSinceWave >= difficulty.Current().waveTurns:
                 self._waveDelay += dt
                 if self._waveDelay > 0.5:
                     self._waveDelay = 0

@@ -7,7 +7,7 @@ from engine.logging import Log, LOG_WARNINGS
 SAVE_FILE = "config/flipcrawl_save.json"
 
 DEFAULTS = {
-    "music": 7, "sfx": 8, "shake": True,
+    "music": 7, "sfx": 8, "shake": True, "difficulty": "medium",
     "bestScore": 0, "bestRoom": 0, "wins": 0, "runs": 0, "bestTime": 0, "kills": 0,
     "unlocked": ["knight"], "maxCurse": 0,
     "hero": "knight", "curse": 0, "tutorialDone": False,
@@ -34,6 +34,8 @@ class SaveData:
             Log(f"Save file ignored: {error}", LOG_WARNINGS)
         v = self.values
         v["music"], v["sfx"] = max(0, min(10, int(v["music"]))), max(0, min(10, int(v["sfx"])))
+        if v["difficulty"] not in ("easy", "medium", "hard"):
+            v["difficulty"] = DEFAULTS["difficulty"]
         v["unlocked"] = [name for name in v["unlocked"] if isinstance(name, str)]
         if "knight" not in v["unlocked"]:
             v["unlocked"].append("knight")

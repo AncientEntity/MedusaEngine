@@ -4,12 +4,14 @@ import random
 
 from engine.components.rendering.spriterenderer import SpriteRenderer
 from engine.ecs import EntitySystem, Scene
-from game import assets
+from game import assets, difficulty
 from game.audio import Sfx
 from game.components.gameplay import BallComponent, MonsterComponent, FixtureComponent, \
     PedestalComponent
 from game.pinball import Table, Ball
 from game.settings import *
+
+SLING_LIMIT = 6      # Hits in a row before the slingshots throw the ball upwards
 
 
 class PinballSystem(EntitySystem):
@@ -32,11 +34,11 @@ class PinballSystem(EntitySystem):
         self._scene = currentScene
 
     # ------------------------------------------------------------ balls
-    def AddBall(self, x, y, vx, vy, grace=3.0):
+    def AddBall(self, x, y, vx, vy):
         scene = self._scene
         ball = Ball(x, y, vx, vy, scene.run.ballRadius)
         component = BallComponent(ball)
-        component.grace = grace
+        component.grace = difficulty.Current().ward
         scene.CreateEntity("Ball", [x, y], [SpriteRenderer(assets.Frame("ball_" + scene.run.hero, 0, 16), ORDER_BALL),
                                             component])
         self.balls.append(component)
@@ -93,7 +95,7 @@ class PinballSystem(EntitySystem):
         lean = 0 if self.tilt == 0 else math.copysign(130, self.tilt)
         table.gravity[0] += (lean - table.gravity[0]) * min(1, dt * 4)
 
-        self._time += dt
+        self._time += dt * difficulty.Current().ballSpeed
         self._wallSound -= dt
         steps = 0
         while self._time >= PHYSICS_DT:
@@ -119,6 +121,8 @@ class PinballSystem(EntitySystem):
                 del component.trail[:-9]
             if ball.onFlipper < 0.05:
                 component.combo = 0
+            if ball.onFlipper < 0.05 or ball.y < 180:
+                component.slingHits = 0
             if ball.vy > 0 and 205 < ball.y < 275 and scene.run.Has("breath"):
                 slow = True
             self._CheckLanes(component)
@@ -187,6 +191,10 @@ class PinballSystem(EntitySystem):
                 self._scene.fx.Burst(ball.x, ball.y, Pal.GOLD, 5, 60)
                 self._scene.run.score += 10
                 Sfx("sling")
+                # The two slingshots can otherwise volley a ball between them forever.
+                component.slingHits += 1
+                if component.slingHits > SLING_LIMIT:
+                    ball.vy -= random.uniform(60, 160)
             return False
         if isinstance(owner, MonsterComponent):
             return self._HitMonster(component, owner, nx, ny, speed)

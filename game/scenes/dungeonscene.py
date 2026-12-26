@@ -67,7 +67,7 @@ class DungeonScene(SafeScene):
                                                          Item("Restart", self.Retry)],
                                          onBack=self.menu.Back, titleColor=Pal.RED))
 
-        self.menu.Open(MenuComponent("Paused", [Item("Resume", self.Resume)] + SettingsItems() +
+        self.menu.Open(MenuComponent("Paused", [Item("Resume", self.Resume)] + SettingsItems(self.run.ApplyDifficulty) +
                                      [Item("Restart run", Restart), Item("Main menu", Quit)],
                                      width=196, onBack=self.Resume))
 
