@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "map": {
+    "file": "game/art/tiled/testmap1.tmj",
+    "tileset": "game.assets:worldTileset",
+    "objects": {
+      "SKELETON": "game.prefabs:skeleton"
+    }
+  },
+  "systems": [
+    {
+      "type": "engine.systems.renderer:RenderingSystem"
+    },
+    {
+      "type": "engine.systems.ui:UISystem"
+    },
+    {
+      "type": "game.systems.playersystem:PlayerSystem",
+      "properties": {
+        "activeInEditMode": false
+      }
+    },
+    {
+      "type": "game.systems.NPCSystem:NPCSystem"
+    },
+    {
+      "type": "engine.systems.physics:PhysicsSystem",
+      "properties": {
+        "removeOnHeadless": false,
+        "activeInPlayMode": true
+      }
+    }
+  ],
+  "entities": [
+    {
+      "position": [
+        -60,
+        20
+      ],
+      "prefab": "game.prefabs:player",
+      "components": [
+        {
+          "type": "game.components.playercomponent:PlayerComponent"
+        }
+      ]
+    },
+    {
+      "position": [
+        -150,
+        40
+      ],
+      "prefab": "game.prefabs:particle"
+    },
+    {
+      "position": [
+        -110,
+        -40
+      ],
+      "name": "Hint",
+      "components": [
+        {
+          "type": "engine.components.rendering.textrenderer:TextRenderer",
+          "properties": {
+            "text": "Made in the editor",
+            "screenSpace": false
+          }
+        }
+      ]
+    },
+    {
+      "position": [
+        -165,
+        23
+      ],
+      "prefab": "game.prefabs:skeleton"
+    }
+  ]
+}

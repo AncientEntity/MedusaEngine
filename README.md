@@ -36,6 +36,38 @@ Below is the intended project structure but doesn't necessarily need to be follo
 
 - `/game`: This directory contains the game files. Here you'll find the assets, scripts, and other resources that make up the game itself.
 
+- `/editor`: This directory contains the editor. It is a regular game made with the engine, that runs the game in `/game` inside of it. It isn't included in builds.
+
+# Editor
+Run `main_editor.py` (or the "run editor" run configuration). It can create and edit scene files, and play, pause and stop any scene.
+
+- Click a value in the inspector to change it. A white property is set in the scene file, and the x next to it resets it.
+- With nothing selected, the inspector shows the scene's Tiled map and systems.
+- Changes to the game's code, maps and art are loaded automatically. While playing this waits until you stop. Changes to `/engine` and `/editor` need a restart.
+- Scenes made in code can be viewed and played, but not saved.
+
+## Scene files
+Scene files (`.scene`) are JSON, and are loaded by path: `self.game.LoadScene("game/scenes/example.scene")`. `startingScene` can be a path as well.
+
+To add code to a scene file, make a scene class for it:
+```python
+class ExampleScene(FileScene): # from engine.scenes.filescene
+    sceneFile = "game/scenes/example.scene"
+
+    def LevelStart(self):
+        super().LevelStart() # Creates the entities
+```
+
+The editor finds components and systems in `components/`, `systems/`, `prefabs/` and `scenes/`. A component's properties are its constructor's arguments and its public attributes. Prefabs need to be registered (see `game/prefabs.py`). Scene files refer to all of these by module and name, so update the scene files after renaming or moving one.
+
+## Edit mode
+Each `EntitySystem` chooses which modes it runs in, in its `__init__`:
+```python
+self.activeInPlayMode = True  # default
+self.activeInEditMode = False # default
+```
+A system that isn't active in the current mode stays in the scene, but none of its functions get called. Use `self.IsEditMode()` and `self.IsPlayMode()` to check the current mode. While the game is paused, only systems that are also active in edit mode are updated.
+
 # Demos & Gifs
 
 Knighty McKnightFace Demo [(play here)](https://anciententity.itch.io/knighty-mcknightyface) (source lives in master branch)

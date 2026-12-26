@@ -1,7 +1,18 @@
 from cx_Freeze import setup,Executable
-import os, shutil
+import os, shutil, sys
+
+# Scene files refer to components and systems by name, so cx_Freeze can't find those by looking at the imports.
+def FindModules(directory):
+    modules = []
+    for root, dirs, files in os.walk(directory):
+        for file in files:
+            if file.endswith(".py"):
+                modules.append(os.path.join(root, file)[:-3].replace(os.sep, "."))
+    return modules
 
 build_options = {"include_files" : ["engine","game"],
+                 "path" : [os.getcwd()] + sys.path, # Scripts only search their own folder (build) by default.
+                 "includes" : FindModules(os.path.join("engine","components")) + FindModules(os.path.join("engine","systems")) + FindModules("game"),
                  "build_exe" : "build/WindowsOutput"}
 
 setup(name = "Unnamed MedusaEngine Game",
