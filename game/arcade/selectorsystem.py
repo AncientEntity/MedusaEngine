@@ -5,7 +5,7 @@ import pygame
 from engine.ecs import Component, EntitySystem, Scene
 from engine.input import Input
 from engine.tools.platform import IsPlatformWeb
-from game.arcade.launcher import OpenGame
+from game.arcade.launcher import OpenGame, ShowLoading
 from game.arcade.save import Save
 from game.arcade.settings import SCALE, VIEW_H, VIEW_W
 
@@ -58,7 +58,7 @@ class SelectorSystem(EntitySystem):
             pygame.mixer.set_num_channels(8)
             pygame.mixer.set_reserved(1)
             for name, volume in (("music", 0.45), ("move", 0.5), ("coin", 0.6), ("start", 0.6)):
-                self.sounds[name] = pygame.mixer.Sound(f"{AUDIO}{name}.wav")
+                self.sounds[name] = pygame.mixer.Sound(f"{AUDIO}{name}.ogg")
                 self.sounds[name].set_volume(volume)
             # The engine's AudioSystem leaves a gap each time a sound loops.
             self.music = pygame.mixer.Channel(0)
@@ -83,7 +83,7 @@ class SelectorSystem(EntitySystem):
         if self.launchTime is not None:
             self.launchTime += dt
             if self.launchTime >= LAUNCH_TIME:
-                self._Draw()
+                ShowLoading(self.game.display)
                 self.launchTime = -1e9    # Only once: the scene is replaced next frame.
                 OpenGame(self.game, self.cabinets[self.selected].entry.key)
                 return

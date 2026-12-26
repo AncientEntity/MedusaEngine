@@ -21,7 +21,7 @@ _MUSIC_CHANNELS = 4
 
 def _Clip(name):
     if name not in _clips:
-        path = FOLDER + name + ".wav"
+        path = FOLDER + name + ".ogg"
         clip = None
         if pygame.mixer.get_init() and os.path.exists(path):
             clip = AudioClip(path)

@@ -37,7 +37,7 @@ class Audio:
         pygame.mixer.set_num_channels(40)
         pygame.mixer.set_reserved(16)  # Loops own these. Effects use the rest.
         for file in os.listdir(FOLDER):
-            if file.endswith(".wav"):
+            if file.endswith(".ogg"):
                 Audio.sounds[file[:-4]] = pygame.mixer.Sound(FOLDER + file)
         for i, name in enumerate(["menu", "bass", "keys", "heat", "screech", "rain"] + [f"engine{g}" for g in range(GEARS)]):
             Audio._channels[name] = pygame.mixer.Channel(i)

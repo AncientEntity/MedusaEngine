@@ -35,7 +35,7 @@ class AudioDirector:
 
     @lru_cache(maxsize=None)
     def _Sound(self, name):
-        return pygame.mixer.Sound(f"game/tilldeath/audio/{name}.wav")
+        return pygame.mixer.Sound(f"game/tilldeath/audio/{name}.ogg")
 
     def Preload(self):
         if self._Prepare():

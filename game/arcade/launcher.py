@@ -67,7 +67,15 @@ def _Switch(gameEngine, key):
         gameEngine.CreateDisplay()
         if gameEngine.display.get_size() != oldSize:
             _CenterWindow()
+        ShowLoading(gameEngine.display)
     gameEngine.LoadScene(newGame.startingScene)
+
+
+def ShowLoading(display):
+    """Stays up while the next scene loads, which takes a few seconds in a browser."""
+    display.fill((16, 12, 28))
+    text = pygame.font.Font("game/arcade/art/arcade.ttf", 30).render("Loading", False, (150, 132, 184))
+    display.blit(text, text.get_rect(center=display.get_rect().center))
 
 
 def _SwitchInputs(key, newGame):

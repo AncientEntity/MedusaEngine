@@ -44,7 +44,7 @@ class Audio:
     @staticmethod
     def Load(name):
         if name not in Audio._sounds:
-            Audio._sounds[name] = pygame.mixer.Sound(f"{FOLDER}{name}.wav")
+            Audio._sounds[name] = pygame.mixer.Sound(f"{FOLDER}{name}.ogg")
         return Audio._sounds[name]
 
     @staticmethod
@@ -62,7 +62,7 @@ class Audio:
         """Loads everything up front, so no sound or song causes a hitch during play."""
         if Audio._Init():
             for file in os.listdir(FOLDER):
-                if file.endswith(".wav"):
+                if file.endswith(".ogg"):
                     Audio.Load(file[:-4])
 
     # ---- music

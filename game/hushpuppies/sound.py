@@ -35,7 +35,7 @@ def Start():
     pygame.mixer.set_reserved(len(LAYERS) + 2)
     for file in os.listdir("game/hushpuppies/audio"):
         name, extension = os.path.splitext(file)
-        if extension != ".wav":
+        if extension != ".ogg":
             continue
         sound = pygame.mixer.Sound("game/hushpuppies/audio/" + file)
         if name.startswith("music_"):
