@@ -12,7 +12,7 @@ from engine.datatypes import scenefile
 from engine.datatypes.assetmanager import assets
 from engine.datatypes.sprites import Sprite
 from engine.datatypes.spritesheet import SpriteSheet
-from engine.ecs import Component, EntitySystem, Scene
+from engine.ecs import Component, EntitySystem
 from engine.logging import Log, LOG_WARNINGS
 from engine.scenes.filescene import FileScene
 
@@ -48,7 +48,9 @@ class Catalog:
         self.components = self._FindClasses(Component)
         self.systems = [system for system in self._FindClasses(EntitySystem) if self._HasNoRequiredArguments(system)]
         self.scenes = self._FindScenes()
-        self.prefabs = sorted(f"{prefab.__module__}:{name}" for name, prefab in assets.prefabs.items())
+        # Prefab files, and those that are registered in code.
+        self.prefabFiles = self._FindFiles(scenefile.PREFAB_FILE_EXTENSION)
+        self.prefabs = self.prefabFiles + sorted(f"{prefab.__module__}:{name}" for name, prefab in assets.prefabs.items())
         self.sheets = self._FindSheets() # {reference : SpriteSheet}
         self.maps = self._FindFiles(".tmj")
         self.sprites = self._FindSprites() # [(text, encoded value)]
@@ -81,10 +83,11 @@ class Catalog:
                     found.append(value)
         return sorted(set(found), key=lambda value: value.__name__)
 
-    # Scenes are referred to by the path of their file, or by a reference to their class if they are made in code.
+    # Scenes are referred to by the path of their file, or by a reference to their class if it adds code to a scene file.
+    # Scenes that are entirely made in code aren't listed.
     def _FindScenes(self):
-        classes = [scene for scene in self._FindClasses(Scene) if scene.__module__.startswith("game.")]
-        ownedFiles = [scene.sceneFile for scene in classes if issubclass(scene, FileScene)]
+        classes = [scene for scene in self._FindClasses(FileScene) if scene.__module__.startswith("game.")]
+        ownedFiles = [scene.sceneFile for scene in classes]
         files = [path for path in self._FindFiles(scenefile.SCENE_FILE_EXTENSION) if path not in ownedFiles]
         return files + [scenefile.GetReference(scene) for scene in classes]
 
@@ -166,6 +169,12 @@ class Catalog:
             # Private, but with a setter. ie _color and SetColor
             if name.startswith("_") and len(name) > 1 and callable(getattr(sample, "Set" + name[1].upper() + name[2:], None)):
                 Add(name[1:], value)
+        # Properties with a setter, ie PhysicsComponent.velocity
+        for base in classObject.__mro__:
+            for name, value in vars(base).items():
+                if isinstance(value, property) and value.fset and sample:
+                    current = getattr(sample, name)
+                    Add(name, list(current) if isinstance(current, list) else current)
         return list(found.values())
 
     def _GetKind(self, value, annotation):

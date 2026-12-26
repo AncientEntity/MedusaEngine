@@ -117,10 +117,15 @@ class Inspector:
                 raise ValueError("The position should be x, y")
             scene.Change(lambda data: data["entities"][index].update(position=value))
 
-        rows = [_Header("Entity"), self._TypingRow("name", name, ("entity", index, "name"), SetName, canEdit),
-                self._TypingRow("position", ToText(position), ("entity", index, "position"), SetPosition, canEdit)]
-        if entityData.get("prefab"):
-            rows.append(Row("prefab", ShortenReference(entityData["prefab"]), color=theme.COLOR_TEXT_DIM))
+        prefab = entityData.get("prefab")
+        rows = [_Header("Prefab" if scene.IsEditingPrefab() else "Entity"),
+                self._TypingRow("name", name, ("entity", index, "name"), SetName, canEdit)]
+        if not scene.IsEditingPrefab(): # Its position is decided when it is created.
+            rows.append(self._TypingRow("position", ToText(position), ("entity", index, "position"), SetPosition, canEdit))
+        if prefab:
+            rows.append(Row("prefab", ShortenReference(prefab), color=theme.COLOR_TEXT_DIM))
+            if canEdit and prefab in scene.catalog.prefabFiles:
+                rows.append(Row("Edit prefab", onClick=lambda: scene.OpenScene(prefab), color=theme.COLOR_PLAY))
 
         # The file has the components that were added. For a prefab it also has the properties that were changed on the
         # prefab's own components.
@@ -156,6 +161,10 @@ class Inspector:
             items = [(component.__name__, GetReference(component)) for component in scene.catalog.components]
             rows.append(_Action("Add component", lambda: self.ui.OpenPicker("Add component", items, lambda reference: scene.Change(
                 lambda data: data["entities"][index].setdefault("components", []).append({"type": reference})))))
+        if scene.CanEditEntities():
+            if not prefab:
+                rows.append(_Action("Turn into a prefab", lambda: self.ui.OpenPicker("New prefab, type its name", [], None,
+                                                                                  scene.CreatePrefabFromSelected)))
             rows.append(_Action("Duplicate (Ctrl+D)", scene.DuplicateSelected))
             rows.append(Row("Delete (Del)", onClick=scene.DeleteSelected, color=theme.COLOR_ERROR))
         return rows
@@ -176,6 +185,8 @@ class Inspector:
         if not component:
             return _Header(name + " (couldn't be created)", onRemove, theme.COLOR_ERROR)
         gameScene = self.scene.embedded.GetCurrentScene()
+        if self.scene.IsEditingPrefab():
+            return _Header(name, onRemove) # The systems are decided by the scenes that use it.
         if not any(Scene.SystemUsesComponent(gameScene, component, system) for system in gameScene.systems):
             return _Header(name + " (no system uses it)", onRemove, theme.COLOR_PAUSED)
         return _Header(name, onRemove)
@@ -194,8 +205,8 @@ class Inspector:
 
     def GetCodeSceneRows(self):
         gameScene = self.scene.embedded.GetCurrentScene()
-        rows = [Row("This scene is made in code. Its entities", color=theme.COLOR_TEXT_DIM),
-                Row("can be moved, but that can't be saved.", color=theme.COLOR_TEXT_DIM),
+        rows = [Row("This scene is made in code, so it can only", color=theme.COLOR_TEXT_DIM),
+                Row("be viewed and played.", color=theme.COLOR_TEXT_DIM),
                 _Header("Systems (blue = active in edit mode)")]
         return rows + [Row(type(system).__name__, color=theme.COLOR_EDIT if system.activeInEditMode else theme.COLOR_TEXT)
                        for system in (gameScene.systems if gameScene else [])]
@@ -229,9 +240,9 @@ class Inspector:
             text = ToText(value)
             row = Row(prop.name, text, color=theme.COLOR_TEXT if isSet else theme.COLOR_TEXT_DIM)
             if canEdit:
-                if prop.name == "anchor":
+                if prop.name in ("anchor", "align"):
                     row = self._PickerRow(prop.name, next((name for name, anchor in ANCHORS.items() if anchor == value), text),
-                                          "Anchor", list(ANCHORS.items()), SetValue, True)
+                                          prop.name.capitalize(), list(ANCHORS.items()), SetValue, True)
                 elif prop.kind == KIND_BOOL:
                     row.onClick = lambda value=value, SetValue=SetValue: SetValue(not value)
                 elif prop.kind == KIND_SPRITE:

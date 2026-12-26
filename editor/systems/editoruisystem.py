@@ -174,7 +174,7 @@ class EditorUISystem(EntitySystem):
         self.CancelInput()
         self.scene.message = None
         embedded = self.scene.embedded
-        embedded.Play() if embedded.mode == MODE_EDIT else embedded.Stop()
+        self.scene.Play() if embedded.mode == MODE_EDIT else embedded.Stop()
 
     def TogglePause(self):
         self.scene.embedded.SetPaused(not self.scene.embedded.paused)
@@ -206,27 +206,26 @@ class EditorUISystem(EntitySystem):
         elif isPlaying:
             text, color = "F5 Stop   |   F6 Pause / Resume", theme.COLOR_TEXT_DIM
         else:
-            text, color = "F5 Play   |   Left drag: move entity   |   Right drag: move camera   |   Ctrl+S Save   |   Ctrl+Z Undo   |   Ctrl+Y Redo", theme.COLOR_TEXT_DIM
+            text = "F5 Play scene   |   Ctrl+S Save prefab   |   Ctrl+Z Undo   |   Ctrl+Y Redo" if scene.IsEditingPrefab() else \
+                "F5 Play   |   Left drag: move entity   |   Right drag: move camera   |   Ctrl+S Save   |   Ctrl+Z Undo   |   Ctrl+Y Redo"
+            color = theme.COLOR_TEXT_DIM
         ui.SetFittedText(self.statusLabel, text, self.game.display.get_width() * 0.95 - 10)
         self.statusLabel.SetColor(color)
 
     def GetSceneListRows(self):
         scene, embedded = self.scene, self.scene.embedded
-        rows = [Row("SCENES", color=theme.COLOR_TEXT_DIM, background=theme.COLOR_ROW_HEADER)]
-        for sceneId in scene.GetScenes():
-            document = scene.GetDocument(sceneId)
-            name = ShortenReference(sceneId).removesuffix(".scene") + (" *" if document and document.IsUnsaved() else "")
-            rows.append(Row(name, "code" if ":" in sceneId else None, lambda sceneId=sceneId: self.OpenScene(sceneId),
-                            valueColor=theme.COLOR_TEXT_DIM,
-                            background=theme.COLOR_ROW_SELECTED if sceneId == embedded.openScene else theme.COLOR_ROW))
-        rows.append(Row("+ New scene", onClick=lambda: self.OpenPicker("New scene, type its name", [], None, self.CreateScene), color=theme.COLOR_PLAY))
+        rows = [self.GetHeaderRow("SCENES")] + [self.GetFileRow(sceneId) for sceneId in scene.GetScenes()]
+        rows.append(Row("+ New scene", onClick=lambda: self.OpenPicker("New scene, type its name", [], None, scene.CreateScene), color=theme.COLOR_PLAY))
+        rows += [Row("", ""), self.GetHeaderRow("PREFABS")] + [self.GetFileRow(path) for path in scene.catalog.prefabFiles]
+        rows.append(Row("+ New prefab", onClick=lambda: self.OpenPicker("New prefab, type its name", [], None, scene.CreatePrefab), color=theme.COLOR_PLAY))
+        if scene.IsEditingPrefab():
+            return rows
 
         entities = scene.GetGameEntities()
         fileEntities = scene.document.data["entities"] if scene.document and embedded.mode == MODE_EDIT else []
         fromFile = set()
         rows.append(Row("", ""))
-        header = Row(f"ENTITIES ({len(entities)})", color=theme.COLOR_TEXT_DIM, background=theme.COLOR_ROW_HEADER)
-        rows.append(header)
+        rows.append(self.GetHeaderRow(f"ENTITIES ({len(entities)})"))
         if scene.CanEdit():
             prefabs = [("Empty entity", None)] + [(ShortenReference(prefab), prefab) for prefab in scene.catalog.prefabs]
             rows.append(Row("+ Add entity", onClick=lambda: self.OpenPicker("Add entity", prefabs, scene.AddFileEntity), color=theme.COLOR_PLAY))
@@ -247,12 +246,18 @@ class EditorUISystem(EntitySystem):
                                 background=theme.COLOR_ROW_SELECTED if entity is scene.selectedEntity else theme.COLOR_ROW))
         return rows
 
+    def GetHeaderRow(self, text):
+        return Row(text, color=theme.COLOR_TEXT_DIM, background=theme.COLOR_ROW_HEADER)
+
+    # For a scene or prefab
+    def GetFileRow(self, sceneId):
+        document = self.scene.GetDocument(sceneId)
+        return Row(ShortenReference(sceneId) + (" *" if document and document.IsUnsaved() else ""), onClick=lambda: self.OpenScene(sceneId),
+                   background=theme.COLOR_ROW_SELECTED if sceneId == self.scene.embedded.openScene else theme.COLOR_ROW)
+
     def OpenScene(self, sceneId):
         self.CancelInput()
         self.scene.OpenScene(sceneId)
-
-    def CreateScene(self, name):
-        self.scene.CreateScene(name)
 
     def Select(self, select):
         self.CancelInput()

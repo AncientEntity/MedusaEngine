@@ -6,11 +6,17 @@ from engine.datatypes import scenefile
 MAX_UNDO = 200
 
 
-# A scene file that is open in the editor. All edits go through Change, which makes them undoable.
+# Systems of the scene that a prefab is shown in while editing it.
+PREFAB_SYSTEMS = [{"type": "engine.systems.renderer:RenderingSystem"}, {"type": "engine.systems.ui:UISystem"}]
+
+
+# A scene or prefab file that is open in the editor. All edits go through Change, which makes them undoable.
+# A prefab is edited as a scene with the prefab as its only entity.
 class SceneDocument:
     def __init__(self, path, data=None):
         self.path = path
-        self.savedData = None if data else scenefile.LoadSceneData(path) # None if it was never saved.
+        self.isPrefab = path.endswith(scenefile.PREFAB_FILE_EXTENSION)
+        self.savedData = None if data else self._Load() # None if it was never saved.
         self.data = data or copy.deepcopy(self.savedData)
         self._undo = []
         self._redo = []
@@ -22,6 +28,24 @@ class SceneDocument:
                                     "systems": [{"type": "engine.systems.renderer:RenderingSystem"},
                                                 {"type": "engine.systems.ui:UISystem"}],
                                     "entities": []})
+
+    def _Load(self):
+        if not self.isPrefab:
+            return scenefile.LoadSceneData(self.path)
+        return self.WrapPrefab(scenefile.LoadPrefabData(self.path))
+
+    @staticmethod
+    def WrapPrefab(prefabData):
+        entity = {key: value for key, value in prefabData.items() if key != "version"}
+        return {"version": scenefile.SCENE_FILE_VERSION, "systems": copy.deepcopy(PREFAB_SYSTEMS),
+                "entities": [{"position": [0, 0], **copy.deepcopy(entity)}]}
+
+    # What gets written to the file
+    def _GetFileData(self):
+        if not self.isPrefab:
+            return self.data
+        entity = {key: value for key, value in self.data["entities"][0].items() if key != "position"}
+        return {"version": scenefile.SCENE_FILE_VERSION, **entity}
 
     # func modifies the data it is given.
     def Change(self, func):
@@ -49,8 +73,9 @@ class SceneDocument:
         return True
 
     def Save(self):
-        json.dumps(self.data) # Raises before touching the file if something can't be saved.
-        scenefile.SaveSceneData(self.path, self.data)
+        fileData = self._GetFileData()
+        json.dumps(fileData) # Raises before touching the file if something can't be saved.
+        scenefile.SaveSceneData(self.path, fileData)
         self.savedData = copy.deepcopy(self.data)
         self._Publish()
 
@@ -60,3 +85,5 @@ class SceneDocument:
     # Makes the engine load this data, instead of what is in the file.
     def _Publish(self):
         scenefile.unsavedScenes[self.path] = self.data
+        if self.isPrefab:
+            scenefile.unsavedPrefabs[self.path] = self._GetFileData()

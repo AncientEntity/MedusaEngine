@@ -8,7 +8,7 @@ import pygame
 import engine.logging
 from editor.codereloader import CodeReloader
 from engine.constants import MODE_EDIT, MODE_PLAY, NET_CLIENT, NET_HOST, NET_NONE
-from engine.datatypes.scenefile import GetReference, FindReference
+from engine.datatypes.scenefile import ClearCaches, FindReference, GetReference
 from engine.datatypes.viewport import Viewport
 from engine.engine import Engine
 from engine.input import Input
@@ -24,8 +24,8 @@ FILE_ENTITY = "$file" # First part of the key of entities that are in the scene 
 # Runs a game inside of another running engine. It draws to a surface instead of the window, and is ticked by its host.
 # To the game it looks like the regular engine.
 #
-# Scenes are identified by a string, so they stay the same when the game's code is reloaded. It is the path of a scene file,
-# or a reference to a scene class ("module:Class").
+# Scenes are identified by a string, so they stay the same when the game's code is reloaded. It is the path of a scene or
+# prefab file, or a reference to a scene class ("module:Class").
 class EmbeddedEngine(Engine):
     def __init__(self, game):
         hostEngine = Engine._instance
@@ -38,8 +38,6 @@ class EmbeddedEngine(Engine):
         self.reloadError = None # Why the newest code can't be loaded, None if it is loaded.
         self.viewport = Viewport(self._game.windowSize)
 
-        # Scenes made in code can't be saved, so moved entities are remembered here and reapplied whenever they are loaded.
-        self.movedEntities = {} # {scene : {entity key : position}}
         self._editCameras = {} # {scene : camera position}
         self._entityKeys = {} # {entity : entity key}
 
@@ -108,6 +106,7 @@ class EmbeddedEngine(Engine):
         self.reloadError = None
         with self._AsActiveEngine():
             self._UnloadScene()
+            ClearCaches()
             try:
                 newGame = self.codeReloader.Reload(self._game)
             except (Exception, SystemExit) as error:
@@ -255,11 +254,6 @@ class EmbeddedEngine(Engine):
             self._entityKeys[entity] = (entity.name, index)
 
         sceneId = self.GetSceneId(scene)
-        for key, position in self.movedEntities.get(sceneId, {}).items():
-            entity = self.FindEntity(key)
-            if entity:
-                entity.position = position[:]
-
         if self.mode == MODE_EDIT and sceneId in self._editCameras and RenderingSystem.instance:
             RenderingSystem.instance.cameraPosition = self._editCameras[sceneId][:]
 
@@ -293,12 +287,6 @@ class EmbeddedEngine(Engine):
             if entityKey == key:
                 return entity if entity.IsAlive() else None
         return None
-
-    def MoveEntity(self, entity, position):
-        entity.position = list(position)
-        key = self.GetEntityKey(entity)
-        if self.mode == MODE_EDIT and key and key[0] != FILE_ENTITY:
-            self.movedEntities.setdefault(self.GetSceneId(self._currentScene), {})[key] = list(position)
 
     def GetRendering(self):
         return self._currentScene.GetSystemByClass(RenderingSystem) if self._currentScene else None

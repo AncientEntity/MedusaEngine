@@ -66,13 +66,13 @@ class GameViewSystem(EntitySystem):
             currentScene.Select(entity)
             self.hasDragged = False
             self.pressPosition = mouse
-            # In a scene file only its own entities can be moved, others are part of the map.
-            if entity and (currentScene.document is None or currentScene.selectedIndex is not None):
+            # Other entities are created by the map or by code.
+            if entity and currentScene.CanEditEntities() and currentScene.selectedIndex is not None:
                 self.dragOffset = (entity.position[0] - worldPosition[0], entity.position[1] - worldPosition[1])
         elif isPressed and self.dragOffset and currentScene.selectedEntity and (self.hasDragged or mouse != self.pressPosition):
             self.hasDragged = True
             target = [round(worldPosition[0] + self.dragOffset[0]), round(worldPosition[1] + self.dragOffset[1])]
-            embedded.MoveEntity(currentScene.selectedEntity, target)
+            currentScene.selectedEntity.position = target
         elif not isPressed:
             if self.dragOffset and self.hasDragged:
                 currentScene.CommitMove()

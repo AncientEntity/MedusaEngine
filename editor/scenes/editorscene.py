@@ -9,7 +9,7 @@ from editor.systems.clicksystem import ClickSystem
 from editor.systems.editoruisystem import EditorUISystem
 from editor.systems.gameviewsystem import GameViewSystem
 from engine.constants import MODE_EDIT
-from engine.datatypes.scenefile import FindReference, GetReference, SCENE_FILE_EXTENSION
+from engine.datatypes.scenefile import FindReference, GetReference, PREFAB_FILE_EXTENSION, SCENE_FILE_EXTENSION
 from engine.ecs import Scene
 from engine.logging import Log, LOG_WARNINGS
 from engine.scenes.filescene import FileScene
@@ -17,6 +17,7 @@ from engine.systems.renderer import RenderingSystem
 from engine.systems.ui import UISystem
 
 SCENES_FOLDER = "game/scenes"
+PREFABS_FOLDER = "game/prefabs"
 
 
 # Holds what is being edited, and has the operations that change it. The systems only do UI and call these.
@@ -36,6 +37,7 @@ class EditorScene(Scene):
         self.documents = {} # {path : SceneDocument}
         self.message = None # Shown in the status bar until something else happens.
         self._quitConfirmed = False
+        self._playableScene = None # The last opened scene that isn't a prefab, which is what Play starts.
 
         self.selectedEntity = None
         self.selectedKey = None
@@ -50,7 +52,12 @@ class EditorScene(Scene):
 
         self.RefreshCatalog()
         startingScene = editedGame.startingScene
-        self.OpenScene(startingScene if isinstance(startingScene, str) else GetReference(startingScene))
+        if not isinstance(startingScene, str):
+            startingScene = GetReference(startingScene)
+        # A scene made in code can only be viewed and played, so only open it if there is nothing else.
+        if self._GetScenePath(startingScene) is None and self.catalog.scenes:
+            startingScene = self.catalog.scenes[0]
+        self.OpenScene(startingScene)
         super().Init()
 
     def RefreshCatalog(self):
@@ -79,7 +86,11 @@ class EditorScene(Scene):
     # ---- Scenes ----
 
     def GetScenes(self):
-        return sorted(set(self.catalog.scenes) | {path for path in self.documents if self._IsListedByPath(path)})
+        scenes = set(self.catalog.scenes) | {path for path, document in self.documents.items()
+                                             if not document.isPrefab and self._IsListedByPath(path)}
+        if self._playableScene:
+            scenes.add(self._playableScene)
+        return sorted(scenes)
 
     # Scene files used by a class are listed as that class.
     def _IsListedByPath(self, path):
@@ -101,10 +112,10 @@ class EditorScene(Scene):
     # The document of the open scene, or None if it is made in code.
     @property
     def document(self):
-        return self.GetDocument(self.embedded.openScene)
+        return self.GetDocument(self.embedded.openScene) if self.embedded.openScene else None
 
     def OpenScene(self, scene):
-        self.Select(None)
+        self.selectedEntity = self.selectedKey = self.selectedSystem = None
         self.message = None
         path = self._GetScenePath(scene)
         if path and path not in self.documents:
@@ -114,17 +125,66 @@ class EditorScene(Scene):
                 self.message = f"Couldn't open {path}: {error}"
                 Log(self.message, LOG_WARNINGS)
         self.embedded.OpenScene(scene)
+        if self.IsEditingPrefab():
+            self.Select(None)
+        else:
+            self._playableScene = scene
 
-    def CreateScene(self, name):
-        name = name.strip().removesuffix(SCENE_FILE_EXTENSION)
-        path = f"{SCENES_FOLDER}/{name}{SCENE_FILE_EXTENSION}"
+    def Play(self):
+        if self.IsEditingPrefab() and self._playableScene:
+            self.OpenScene(self._playableScene)
+        self.embedded.Play()
+
+    # Returns None if the name can't be used.
+    def _GetNewPath(self, name, folder, extension):
+        name = name.strip().removesuffix(extension)
+        path = f"{folder}/{name}{extension}"
         if not name or not all(character.isalnum() or character in "_- " for character in name):
-            self.message = "A scene's name can only have letters, numbers, spaces, _ and -"
+            self.message = "Names can only have letters, numbers, spaces, _ and -"
         elif path in self.documents or os.path.exists(path):
             self.message = f"{path} already exists"
         else:
+            return path
+        return None
+
+    def CreateScene(self, name):
+        path = self._GetNewPath(name, SCENES_FOLDER, SCENE_FILE_EXTENSION)
+        if path:
             self.documents[path] = SceneDocument.CreateNew(path)
             self.OpenScene(path)
+
+    # Saved right away, so that scenes can't refer to a prefab that doesn't exist. Returns its path if it was created.
+    def _CreatePrefabFile(self, name, components):
+        path = self._GetNewPath(name, PREFABS_FOLDER, PREFAB_FILE_EXTENSION)
+        if not path:
+            return None
+        try:
+            os.makedirs(PREFABS_FOLDER, exist_ok=True)
+            document = SceneDocument(path, SceneDocument.WrapPrefab({"name": name.strip(), "components": components}))
+            document.Save()
+        except OSError as error:
+            self.message = f"Couldn't save {path}: {error}"
+            return None
+        self.documents[path] = document
+        self.RefreshCatalog()
+        return path
+
+    def CreatePrefab(self, name):
+        path = self._CreatePrefabFile(name, [])
+        if path:
+            self.OpenScene(path)
+
+    # Makes a prefab of the selected entity, and replaces the entity by it.
+    def CreatePrefabFromSelected(self, name):
+        if not self.CanEditEntities() or self.selectedIndex is None:
+            return
+        index = self.selectedIndex
+        entity = self.document.data["entities"][index]
+        path = self._CreatePrefabFile(name, copy.deepcopy(entity.get("components", [])))
+        if path:
+            self.Change(lambda data: data["entities"].__setitem__(index, {
+                "position": entity["position"], "prefab": path, **({"name": entity["name"]} if entity.get("name") else {})}))
+            self.message = f"Created {path}"
 
     def Save(self):
         if not self.document:
@@ -140,6 +200,13 @@ class EditorScene(Scene):
 
     def CanEdit(self):
         return self.document is not None and self.embedded.mode == MODE_EDIT
+
+    def IsEditingPrefab(self):
+        return self.document is not None and self.document.isPrefab
+
+    # A prefab always is a single entity.
+    def CanEditEntities(self):
+        return self.CanEdit() and not self.document.isPrefab
 
     # func modifies the data of the scene file. reload can be False if the running scene already matches the change.
     def Change(self, func, reload=True):
@@ -173,25 +240,25 @@ class EditorScene(Scene):
         self._InsertEntity(entity)
 
     def DuplicateSelected(self):
-        if self.CanEdit() and self.selectedIndex is not None:
+        if self.CanEditEntities() and self.selectedIndex is not None:
             entity = copy.deepcopy(self.document.data["entities"][self.selectedIndex])
             entity["position"] = [entity["position"][0] + 16, entity["position"][1]]
             self._InsertEntity(entity)
 
     def _InsertEntity(self, entity):
-        if self.CanEdit():
+        if self.CanEditEntities():
             self.Change(lambda data: data["entities"].append(entity))
             self.SelectKey((FILE_ENTITY, len(self.document.data["entities"]) - 1))
 
     def DeleteSelected(self):
-        if self.CanEdit() and self.selectedIndex is not None:
+        if self.CanEditEntities() and self.selectedIndex is not None:
             index = self.selectedIndex
             self.Select(None)
             self.Change(lambda data: data["entities"].pop(index))
 
     # Called when the selected entity was dragged to its current position.
     def CommitMove(self):
-        if self.CanEdit() and self.selectedIndex is not None and self.selectedEntity:
+        if self.CanEditEntities() and self.selectedIndex is not None and self.selectedEntity:
             index, position = self.selectedIndex, list(self.selectedEntity.position)
             self.Change(lambda data: data["entities"][index].update(position=position), reload=False)
 
@@ -203,6 +270,11 @@ class EditorScene(Scene):
         return self.selectedKey[1] if self.selectedKey and self.selectedKey[0] == FILE_ENTITY else None
 
     def Select(self, entity):
+        if entity is None and self.IsEditingPrefab():
+            self.selectedKey = (FILE_ENTITY, 0) # There is nothing else to select
+            self.selectedEntity = self.embedded.FindEntity(self.selectedKey)
+            self.selectedSystem = None
+            return
         self.selectedEntity = entity
         self.selectedKey = self.embedded.GetEntityKey(entity) if entity else None
         self.selectedSystem = None

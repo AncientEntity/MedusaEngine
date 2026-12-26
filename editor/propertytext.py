@@ -20,7 +20,7 @@ def ToText(value):
             return ShortenReference(value["$animation"][0]) + f" x{len(value['$animation'])}"
         return ToText(next(iter(value.values()), None))
     if isinstance(value, Sprite):
-        return "(set by code)"
+        return "(default)"
     if isinstance(value, (list, tuple, pygame.Rect, pygame.FRect)):
         return ", ".join(ToText(item) for item in value)
     if isinstance(value, bool) or value is None or isinstance(value, str):
@@ -29,11 +29,11 @@ def ToText(value):
         return _FormatNumber(value)
     return type(value).__name__
 
-# "game.assets:sheet[name]" is shown as "name", and "game/art/crate.png" as "crate.png"
+# "game.assets:sheet[name]" is shown as "name", "game/art/crate.png" as "crate.png", and "game/prefabs/player.prefab" as "player"
 def ShortenReference(reference):
     if reference.endswith("]"):
         return reference[:-1].split("[", 1)[1]
-    return reference.split("/")[-1].split(":")[-1]
+    return reference.split("/")[-1].split(":")[-1].removesuffix(".scene").removesuffix(".prefab")
 
 # Raises ValueError if the text isn't valid for the property.
 def FromText(text, kind, default):
