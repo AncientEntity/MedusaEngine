@@ -170,7 +170,16 @@ class Input:
     #todo proper mouse inputs (mouse up/down)
     @staticmethod
     def MouseButtonPressed(index):
+        if Input.viewport and not Input.viewport.Contains(pygame.mouse.get_pos()):
+            return False # Clicked something outside of the game.
         return pygame.mouse.get_pressed()[index]
+
+    # Mouse position in pixels, relative to the top left of the game's display.
+    @staticmethod
+    def MousePosition():
+        if Input.viewport:
+            return Input.viewport.WindowToDisplay(pygame.mouse.get_pos())
+        return pygame.mouse.get_pos()
 
     @staticmethod
     def UpdateNetworkActionState(networkActionState : dict[int, bytearray]):

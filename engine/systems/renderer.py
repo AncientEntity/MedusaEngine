@@ -53,6 +53,9 @@ class RenderingSystem(EntitySystem):
             Input.onWindowResized[self] = self.InitializeScreenData
             self.InitializeScreenData()
 
+    def OnDisable(self, currentScene : Scene):
+        Input.onWindowResized.pop(self, None)
+
     def OnNewComponent(self,component : RendererComponent):
         self.InsertIntoSortedRenderOrder(component)
         Log("Added "+component.parentEntity.name + " to rendering order."+str(component.drawOrder),LOG_ALL)
@@ -65,7 +68,7 @@ class RenderingSystem(EntitySystem):
 
     def SetResolution(self, resolution, isFullscreen : bool):
         # If size is (0,0) then it uses the current screen resolution.
-        pygame.display.set_mode((0,0) if isFullscreen else resolution, flags=pygame.FULLSCREEN if isFullscreen else 0)
+        self.game.SetDisplayMode(resolution, isFullscreen)
         self.InitializeScreenData()
         Log(f"SetResolution({resolution},{isFullscreen})", LOG_INFO)
 
@@ -113,7 +116,7 @@ class RenderingSystem(EntitySystem):
 
         self._renderTarget.fill(self.backgroundColor)
 
-        self.rawMousePosition = pygame.mouse.get_pos()
+        self.rawMousePosition = Input.MousePosition()
         self.screenMousePosition = ((self.rawMousePosition[0] - self._screenSize[0] / 2) / self._renderScale, (self.rawMousePosition[1] - self._screenSize[1] / 2) / self._renderScale)
         self.worldMousePosition = (self.screenMousePosition[0]+self.cameraPosition[0],
                                    self.screenMousePosition[1]+self.cameraPosition[1])

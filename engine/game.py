@@ -30,5 +30,10 @@ class Game:
         }
 
         # Multiplayer
+        self.useNetworking = True # If False the network process is never started.
         self.transportName = "tcp"
         self.transportClass = NetworkTCPTransport
+
+    # Called when the window is being closed. Return False to stay open.
+    def OnQuitRequested(self):
+        return True

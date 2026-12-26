@@ -143,7 +143,9 @@ class Engine:
 
             #Game Loop
             if Input.quitPressed:
-                self.Quit()
+                Input.quitPressed = False
+                if self._game.OnQuitRequested():
+                    self.Quit()
             self._currentScene.Update()
             if not self.headless:
                 pygame.display.update() # todo rendering system should have layers and then eventually this should be moved back to it.
@@ -156,7 +158,7 @@ class Engine:
     def Init(self):
         Log(f"Game Initializing (IsBuilt:{IsBuilt()}, IsDebug:{IsDebug()}, Platform:{currentPlatform})",LOG_INFO)
 
-        if not IsPlatformWeb():
+        if not IsPlatformWeb() and self._game.useNetworking:
             self.NetworkCreateProcess()
 
         if engine.tools.platform.headless:
@@ -177,7 +179,8 @@ class Engine:
 
         Log("Game Initialized",LOG_INFO)
 
-    def LoadScene(self, scene : Type[ecs.Scene]):
+    # scene is either a scene class, or the path of a scene file made with the editor.
+    def LoadScene(self, scene : Type[ecs.Scene] | str):
         self._lastLoadedScene = scene
         sceneInstance = scene()
         if(self._queuedScene != None):
@@ -203,6 +206,9 @@ class Engine:
     def Quit(self):
         Log("Game Quitting",LOG_INFO)
 
+        for func in self.onQuit:
+            func()
+
         if NetworkState.identity & NET_CLIENT:
             self.NetworkClientDisconnect()
         if NetworkState.identity & NET_HOST:
@@ -225,8 +231,12 @@ class Engine:
         pygame.display.set_icon(self._game.icon)
         Log(f"Display Created: {pygame.display.Info()}", LOG_INFO)
 
+    # If fullscreen the current screen resolution is used.
+    def SetDisplayMode(self, resolution, isFullscreen : bool):
+        self.display = pygame.display.set_mode((0,0) if isFullscreen else resolution, flags=pygame.FULLSCREEN if isFullscreen else 0)
+
     def NetworkTick(self):
-        if NetworkState.identity == NET_NONE:
+        if NetworkState.identity == NET_NONE or not self._game.useNetworking:
             return
 
         messageWaiting = True
