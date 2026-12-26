@@ -1,6 +1,7 @@
 from engine.datatypes.audioclip import AudioClip, GetSound
 from engine.ecs import Component
-import pygame, time
+from engine.tools.gameclock import GameClock
+import pygame
 
 class AudioPlayer(Component):
     def __init__(self, audioClip : AudioClip, playOnStart=False, volume=1):
@@ -27,7 +28,9 @@ class AudioPlayer(Component):
         self._triggerPlay = False
 
     def IsPlaying(self):
-        return time.time() - self._playStartTime <= self.clip.sound.get_length()
+        if not self.clip:
+            return False
+        return GameClock.Now() - self._playStartTime <= self.clip.sound.get_length()
 
     def GetSound(self):
         sound = GetSound(self.clip)

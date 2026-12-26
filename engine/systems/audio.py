@@ -1,6 +1,6 @@
 from engine.components.audioplayer import AudioPlayer
 from engine.ecs import EntitySystem, Scene, Component
-import time
+from engine.tools.gameclock import GameClock
 
 from engine.logging import Log
 
@@ -24,7 +24,7 @@ class AudioSystem(EntitySystem):
 
             if(player._triggerPlay and not isSoundPlaying):
                 player.GetSound().play()
-                player._playStartTime = time.time()
+                player._playStartTime = GameClock.Now()
                 player._triggerPlay = False
             elif(player._triggerStop and isSoundPlaying):
                 player.GetSound().stop()

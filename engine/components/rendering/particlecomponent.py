@@ -4,7 +4,7 @@ import pygame
 
 from engine.components.rendering.renderercomponent import RendererComponent
 from engine.datatypes.sprites import Sprite, GetSprite
-import time
+from engine.tools.gameclock import GameClock
 
 defaultParticle = None # Loaded in ParticleEmitterComponent.__init__() if it's None.
 
@@ -35,7 +35,7 @@ class ParticleEmitterComponent(RendererComponent):
         self.gravity = [0,-35]
         self.spawnBounds = pygame.Rect(-10,-10,10,10)
 
-        self._lastParticleSpawnTime = time.time()
+        self._lastParticleSpawnTime = GameClock.Now()
         self._activeParticles = []
 
     def NewParticle(self):

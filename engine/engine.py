@@ -16,6 +16,7 @@ import sys
 import os
 import platform
 import engine.tools.platform
+from engine.tools.gameclock import GameClock
 
 from engine.input import Input
 from engine.logging import Log, LOG_ERRORS, LOG_INFO, LOG_WARNINGS, LOG_NETWORKING
@@ -120,11 +121,12 @@ class Engine:
         self.running = True
         self._lastTickStart = time.time()
         while self.running:
-            self.frameStartTime = time.time()
-            self.deltaTime = self.frameStartTime - self._lastTickStart
+            tickStart = time.time()
+            self.frameStartTime = GameClock.Now()
+            self.deltaTime = tickStart - self._lastTickStart
             if(self.deltaTime > self.maxDeltaTime): #Maximum delta time enforced to prevent unintended concequences of super high delta time.
                 self.deltaTime = self.maxDeltaTime
-            self._lastTickStart = self.frameStartTime
+            self._lastTickStart = tickStart
 
             #Check if there is a queued scene, if so swap to it.
             if(self._queuedScene != None):

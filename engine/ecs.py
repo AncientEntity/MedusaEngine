@@ -1,11 +1,11 @@
 from engine.datatypes.timedevents import TimedEvent
-import time
 import random
 
 from engine.networking.networkstate import NetworkState
 from engine.networking.variables.networkvarbase import NetworkVarBase
 from engine.networking.variables.networkvarvector import NetworkVarVector
 from engine.networking.variables.networkvarvectori import NetworkVarVectorInterpolate
+from engine.tools.gameclock import GameClock
 from engine.tools.platform import IsHeadless
 
 
@@ -290,7 +290,7 @@ class EntitySystem:
     def TickTimedEvents(self):
         timedEvent: TimedEvent
         index = 0
-        currentTime = time.time()
+        currentTime = GameClock.Now()
         while index < len(self._activeTimedEvents) and self._activeTimedEvents[index].TimeUntilNextTrigger(currentTime) <= 0:
             timedEvent = self._activeTimedEvents[index]
             result = timedEvent.Tick()
@@ -303,7 +303,7 @@ class EntitySystem:
     # I'm worried of the possibility of events being placed out of order if insertion takes too long and
     # timeUntil is now too old... But will test for now.
     def InsertTimedEvent(self, timedEvent : TimedEvent):
-        currentTime = time.time()
+        currentTime = GameClock.Now()
         timeUntil = timedEvent.TimeUntilNextTrigger(currentTime)
         curIndex = 0
 

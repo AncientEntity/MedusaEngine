@@ -1,9 +1,10 @@
 import copy
 
-import pygame, time
+import pygame
 
 import engine.tools.platform
 from engine.datatypes.spritesheet import SpriteSheet
+from engine.tools.gameclock import GameClock
 
 
 #Get Sprite
@@ -199,7 +200,7 @@ class AnimatedSprite(Sprite):
         super().__init__("")
         self.timer = 0
         self.fps = fps
-        self.lastTime = time.time()
+        self.lastTime = GameClock.Now()
 
         self._sprites = []
         self.AddSprites(sprites)
@@ -223,8 +224,8 @@ class AnimatedSprite(Sprite):
             self._sprites.insert(index,sprite)
 
     def GetSprite(self):
-        self.timer += (time.time() - self.lastTime)
-        self.lastTime = time.time()
+        self.timer += (GameClock.Now() - self.lastTime)
+        self.lastTime = GameClock.Now()
         targetSprite = self._sprites[int((self.timer * self.fps) % len(self._sprites))]
         if isinstance(targetSprite, pygame.Surface):
             return targetSprite

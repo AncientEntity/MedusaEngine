@@ -1,4 +1,4 @@
-import time
+from engine.tools.gameclock import GameClock
 
 class TimedEvent:
     def __init__(self, func, args, startDelay, repeatDelay, repeatCount):
@@ -8,17 +8,17 @@ class TimedEvent:
         self.repeatDelay = repeatDelay
         self.repeatCount = repeatCount # If set to None, it repeats forever.
 
-        self.creationTime = time.time()
+        self.creationTime = GameClock.Now()
         self.lastRepeatTime = 0
     def Tick(self): # Returns True if it still needs to tick, returns False if it is done.
-        if(time.time() - self.creationTime <= self.startDelay):
+        if(GameClock.Now() - self.creationTime <= self.startDelay):
             return True
-        if(time.time() - self.lastRepeatTime <= self.repeatDelay):
+        if(GameClock.Now() - self.lastRepeatTime <= self.repeatDelay):
             return True
 
 
         self.func(*self.args)
-        self.lastRepeatTime = time.time()
+        self.lastRepeatTime = GameClock.Now()
 
         # Reduce repeats left, if repeatCount is None, it repeats forever.
         if self.repeatCount != None:
