@@ -16,8 +16,8 @@ class NetworkServerBase:
         self._messagesAvailable = threading.Semaphore(0)
 
     def Open(self, layerName : str, connectionHandler : NetworkTransportBase, address : (str, int)):
-        self.transportHandlers[layerName] = connectionHandler
         connectionHandler.Open(address[0], address[1])
+        self.transportHandlers[layerName] = connectionHandler # Only once open, so a failure can't replace a working transport.
         connectionHandler.receiveThread = threading.Thread(target=self.ThreadReceive, args=(connectionHandler,), daemon=True)
         connectionHandler.receiveThread.name = f"SNetThreadRecv{layerName}"
         connectionHandler.receiveThread.start()

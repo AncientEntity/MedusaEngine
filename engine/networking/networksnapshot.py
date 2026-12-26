@@ -8,6 +8,11 @@ from engine.networking.variables.networkvarint import NetworkVarInt
 from engine.networking.variables.networkvarvector import NetworkVarVector
 
 
+# Counts come from the network, so make sure a bad one can't keep us looping past the end of the data.
+def AssertBytesRemaining(currentByte, data):
+    if currentByte >= len(data):
+        raise ValueError("Snapshot is truncated")
+
 class NetworkEntitySnapshot:
     def __init__(self, networkId, ownerId, variables):
         self.networkId = networkId
@@ -53,6 +58,7 @@ class NetworkEntitySnapshot:
         variableCount = int.from_bytes(bytes[currentByte:currentByte+4], byteorder='big')
         currentByte += 4
         for i in range(variableCount):
+            AssertBytesRemaining(currentByte, bytes)
             nameSize = int.from_bytes(bytes[currentByte:currentByte+4], byteorder='big')
             currentByte += 4
             variableName = bytes[currentByte:currentByte+nameSize].decode('utf-8', errors='ignore')
@@ -77,7 +83,7 @@ class NetworkSnapshot:
         return f"NetworkSnapshot({self.snapshotType}), len(entities)={len(self.entities)}"
 
     @staticmethod
-    def GenerateSnapshotFull(currentScene : Scene):
+    def GenerateSnapshotFull(currentScene : Scene, forNewClient=False):
         snapshot = NetworkSnapshot(NET_SNAPSHOT_FULL)
         netEntity : NetworkEntity
         for netEntity in currentScene.networkedEntities.values():
@@ -91,11 +97,10 @@ class NetworkSnapshot:
             entitySnapshot.markDeletion = True
             snapshot.entities.append(entitySnapshot)
 
-        snapshot.rpcCalls = NetworkState.rpcQueue
-
-        currentNetworkState = Input.GetNetworkActionState()
-        for clientId in currentNetworkState.keys():
-            snapshot.actionStates[clientId] = currentNetworkState[clientId]
+        # A new client also gets the next regular snapshot, which is the one that sends queued RPCs and inputs to everyone.
+        if not forNewClient:
+            snapshot.rpcCalls = NetworkState.rpcQueue
+            snapshot.actionStates = Input.TakeNetworkActionState()
 
         return snapshot
 
@@ -122,13 +127,17 @@ class NetworkSnapshot:
             snapshot.entities.append(entitySnapshot)
 
         for netEntity in currentScene.networkDeletedQueue:
+            if not NetworkState.identity & NET_HOST and NetworkState.clientId != netEntity.ownerId:
+                continue # The server only lets the owner delete an entity.
             entitySnapshot = NetworkEntitySnapshot(netEntity.entityId, netEntity.ownerId, [])
             entitySnapshot.prefabName = netEntity.prefabName
             entitySnapshot.markDeletion = True
             snapshot.entities.append(entitySnapshot)
 
         snapshot.rpcCalls = NetworkState.rpcQueue
-        snapshot.actionStates[NetworkState.clientId] = Input.ActionStateToBytes()
+        actionStates = Input.TakeNetworkActionState()
+        if NetworkState.clientId in actionStates:
+            snapshot.actionStates[NetworkState.clientId] = actionStates[NetworkState.clientId]
 
         return snapshot
 
@@ -163,6 +172,7 @@ class NetworkSnapshot:
         entityCount = int.from_bytes(snapshotBytes[4:8], byteorder='big')
         currentByte = 8
         for i in range(entityCount):
+            AssertBytesRemaining(currentByte, snapshotBytes)
             entityByteSize = int.from_bytes(snapshotBytes[currentByte:currentByte+4],byteorder='big')
             currentByte += 4
             entity = NetworkEntitySnapshot.FromBytes(snapshotBytes[currentByte:currentByte+entityByteSize])
@@ -171,6 +181,7 @@ class NetworkSnapshot:
         rpcCount = int.from_bytes(snapshotBytes[currentByte:currentByte+4], byteorder='big')
         currentByte += 4
         for i in range(rpcCount):
+            AssertBytesRemaining(currentByte, snapshotBytes)
             rpcLength = int.from_bytes(snapshotBytes[currentByte:currentByte+4], byteorder='big')
             currentByte += 4
             snapshot.rpcCalls.append(RPCAction.FromBytes(snapshotBytes[currentByte:currentByte+rpcLength]))
@@ -178,6 +189,7 @@ class NetworkSnapshot:
         actionStateCount = int.from_bytes(snapshotBytes[currentByte:currentByte+4], byteorder='big')
         currentByte += 4
         for i in range(actionStateCount):
+            AssertBytesRemaining(currentByte, snapshotBytes)
             clientId = int.from_bytes(snapshotBytes[currentByte:currentByte+4], byteorder='big')
             currentByte += 4
             actionStateLength = int.from_bytes(snapshotBytes[currentByte:currentByte+4], byteorder='big')

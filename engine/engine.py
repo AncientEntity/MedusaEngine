@@ -1,6 +1,7 @@
 import asyncio
 import multiprocessing
 import threading
+import traceback
 from typing import Type
 
 import pygame
@@ -68,6 +69,7 @@ class Engine:
             self.snapshotDelay = 1.0 / NET_TICKRATE
             self.connections = []
             self.connectionsReference : dict[int, ConnectionInfo] = {} # key=ClientConnectionBase, value=ConnectionInfo
+            self._connectedClients = set() # Ids the network process says are connected, even if they haven't joined yet.
 
             self.clientInitialized = False
             self._queuedNetworkEvents = []
@@ -135,6 +137,7 @@ class Engine:
 
             # Network Tick
             self.NetworkTick()
+            self.NetworkVariableTick()
 
             #Game Loop
             if Input.quitPressed:
@@ -209,6 +212,7 @@ class Engine:
     def CreateDisplay(self):
         self.displayFlags = pygame.FULLSCREEN if self._game.startFullScreen else 0
         self.displayFlags |= pygame.RESIZABLE if self._game.resizableWindow and not IsPlatformWeb() else 0
+        self.displayFlags |= pygame.SCALED if self._game.scaledWindow and not IsPlatformWeb() else 0
         vsyncValue = 1 if self._game.vsync and not self.headless else 0
         self.display = pygame.display.set_mode(self._game.windowSize, self.displayFlags, vsync=vsyncValue)
         pygame.display.set_caption(
@@ -237,9 +241,11 @@ class Engine:
             if nextMessage.id == NET_PROCESS_RECEIVE_MESSAGE:
                 self._queuedNetworkEvents.append(nextMessage.data)
             elif nextMessage.id == NET_PROCESS_CLIENT_CONNECT:
+                self._connectedClients.add(nextMessage.data.referenceId)
                 NetworkState.TriggerHook(NetworkState.onClientConnect, (nextMessage.data.referenceId,))
                 Log(f"New Client Connected: {nextMessage.data.referenceId}, {nextMessage.data.nickname}", LOG_NETWORKING)
             elif nextMessage.id == NET_PROCESS_CLIENT_DISCONNECT:
+                self._connectedClients.discard(nextMessage.data.referenceId)
                 self.RemoveConnection(nextMessage.data.referenceId)
                 NetworkState.TriggerHook(NetworkState.onClientDisconnect, (nextMessage.data.referenceId,))
                 Log(f"Client Disconnected: {nextMessage.data.referenceId}, {nextMessage.data.nickname}", LOG_NETWORKING)
@@ -254,12 +260,23 @@ class Engine:
                 Log(f"Client Disconnected from server {networkDisconnect.transportName}, {networkDisconnect.reason}", LOG_NETWORKING)
             elif nextMessage.id == NET_PROCESS_EVENT_ON_TRANSPORT_OPEN:
                 NetworkState.TriggerHook(NetworkState.serverOnTransportOpen, (nextMessage.data,))
+            elif nextMessage.id == NET_PROCESS_OPEN_FAIL:
+                NetworkState.identity &= ~NET_HOST
+                NetworkState.TriggerHook(NetworkState.serverOnTransportOpenFail, (nextMessage.data,))
+                Log(f"Failed to host on transport {nextMessage.data}, is the port already in use?", LOG_WARNINGS)
             else:
                 Log(f"Engine Unknown message type received: {nextMessage}", LOG_NETWORKING)
 
         # Handle new queued network events
         while len(self._queuedNetworkEvents) > 0:
-            self.NetworkHandleEvent(self._queuedNetworkEvents.pop(0))
+            networkEvent = self._queuedNetworkEvents.pop(0)
+            try:
+                self.NetworkHandleEvent(networkEvent)
+            except Exception:
+                if not networkEvent.processAs & NET_HOST:
+                    raise
+                # Whatever a client sends must not be able to crash the server.
+                Log(f"Failed to handle event from client {networkEvent.sender}:\n{traceback.format_exc()}", LOG_WARNINGS)
 
         if not self.clientInitialized and not NetworkState.identity & NET_HOST:
             return
@@ -282,6 +299,38 @@ class Engine:
             elif NetworkState.identity & NET_CLIENT:
                 self.NetworkClientSend(bytesToSend, self._transportName)
 
+    # Runs once per frame, even when there is nothing to send or receive.
+    def NetworkVariableTick(self):
+        for netEntity in list(self._currentScene.networkedEntities.values()):
+            netEntity.TickNetworkVariables(self.deltaTime)
+
+    # Never blocks the game for long, returns if the message was sent.
+    def _SendToNetworkProcess(self, message):
+        try:
+            self._networkProcessSocket.send_pyobj(message, zmq.NOBLOCK)
+            return True
+        except zmq.Again:
+            pass
+
+        if not self._networkProcess or not self._networkProcess.is_alive():
+            self._NetworkProcessLost()
+            return False
+        # Messages with an expiry are fine to miss, everything else (ie disconnecting) is worth a short wait.
+        if message.expiryDelay is None and self._networkProcessSocket.poll(NET_PROCESS_SEND_TIMEOUT, zmq.POLLOUT):
+            self._networkProcessSocket.send_pyobj(message, zmq.NOBLOCK)
+            return True
+        Log(f"Network process is backed up, dropped message with id {message.id}", LOG_WARNINGS)
+        return False
+
+    def _NetworkProcessLost(self):
+        Log("Network process is no longer running, multiplayer is unavailable until the game restarts.", LOG_WARNINGS)
+        wasClient = NetworkState.identity & NET_CLIENT
+        NetworkState.identity = NET_NONE
+        self.clientInitialized = False
+        self._ClearConnections()
+        if wasClient:
+            NetworkState.TriggerHook(NetworkState.onDisconnect, (NET_CONNECTION_LOST, self._transportName))
+
     def NetworkCreateProcess(self):
         if not self._networkProcess:
             Log("Creating network process", LOG_NETWORKING)
@@ -302,15 +351,19 @@ class Engine:
 
     def NetworkShutdownProcess(self):
         Log("Shutting down network process", LOG_NETWORKING)
-        self._networkProcessSocket.send_pyobj(NetworkProcessMessage(NET_PROCESS_SHUTDOWN, None))
+        self._SendToNetworkProcess(NetworkProcessMessage(NET_PROCESS_SHUTDOWN, None))
         self._networkProcessSocket.close()
         self._networkProcess = None
 
     def NetworkHostStart(self, ip, port):
-        self._networkProcessSocket.send_pyobj(NetworkProcessMessage(NET_PROCESS_OPEN_SERVER_TRANSPORT,
-                                                                    NetworkUpdateTransport(self._transportName,
-                                                                                           self._transportClass,
-                                                                                           (ip, port))))
+        if NetworkState.identity & NET_HOST:
+            Log("Already hosting, ignoring NetworkHostStart", LOG_WARNINGS)
+            return
+        if not self._SendToNetworkProcess(NetworkProcessMessage(NET_PROCESS_OPEN_SERVER_TRANSPORT,
+                                                                NetworkUpdateTransport(self._transportName,
+                                                                                       self._transportClass,
+                                                                                       (ip, port)))):
+            return
 
         NetworkState.identity |= NET_HOST
 
@@ -320,16 +373,17 @@ class Engine:
         Log("Network Host Stop", LOG_NETWORKING)
         if not NetworkState.identity & NET_HOST:
             return
-        self._networkProcessSocket.send_pyobj(NetworkProcessMessage(NET_PROCESS_CLOSE_SERVER_TRANSPORT,
+        self._SendToNetworkProcess(NetworkProcessMessage(NET_PROCESS_CLOSE_SERVER_TRANSPORT,
                                                                     NetworkUpdateTransport(self._transportName, None, None)))
 
         if NetworkState.identity & NET_HOST:
             NetworkState.identity -= NET_HOST
+        self._ClearConnections()
 
         Log(f"Network Host Stop, Identity: {NetworkState.identity}", LOG_NETWORKING)
 
     def NetworkServerKick(self, clientId : int):
-        self._networkProcessSocket.send_pyobj(NetworkProcessMessage(NET_PROCESS_KICK_CLIENT,
+        self._SendToNetworkProcess(NetworkProcessMessage(NET_PROCESS_KICK_CLIENT,
                                                                     clientId))
 
     def NetworkClientConnect(self, ip : str, port : int):
@@ -337,8 +391,9 @@ class Engine:
         if self._networkClient:
             Log("Failed to NetworkClientConnect, network client already exists", LOG_ERRORS)
 
-        self._networkProcessSocket.send_pyobj(NetworkProcessMessage(NET_PROCESS_CONNECT_CLIENT_TRANSPORT,
-                                                                    NetworkUpdateTransport(self._transportName, self._transportClass, (ip, port))))
+        if not self._SendToNetworkProcess(NetworkProcessMessage(NET_PROCESS_CONNECT_CLIENT_TRANSPORT,
+                                                                NetworkUpdateTransport(self._transportName, self._transportClass, (ip, port)))):
+            return
 
         NetworkState.identity |= NET_CLIENT
 
@@ -353,7 +408,7 @@ class Engine:
         if not NetworkState.identity & NET_CLIENT:
             return
 
-        self._networkProcessSocket.send_pyobj(NetworkProcessMessage(NET_PROCESS_CLOSE_CLIENT_TRANSPORT,
+        self._SendToNetworkProcess(NetworkProcessMessage(NET_PROCESS_CLOSE_CLIENT_TRANSPORT,
                                                                     NetworkUpdateTransport(self._transportName, None, None)))
 
         if NetworkState.identity & NET_CLIENT:
@@ -369,6 +424,8 @@ class Engine:
                 NetworkState.TriggerHook(NetworkState.onConnectSuccess, ())
                 Log(f"Received Init Event, Client Id: {NetworkState.clientId}", LOG_NETWORKING)
             elif networkEvent.processAs & NET_HOST:
+                if networkEvent.sender not in self._connectedClients:
+                    return # Left before we got to its join request.
                 if networkEvent.sender in self.connectionsReference:
                     return # Already initialized the client.
 
@@ -378,7 +435,7 @@ class Engine:
                 self.NetworkServerSend(networkEventBytes, self._transportName, networkEvent.sender)
 
                 # send new connection full snapshot
-                snapshot = NetworkSnapshot.GenerateSnapshotFull(self._currentScene) # todo net sometimes just do partial snapshots
+                snapshot = NetworkSnapshot.GenerateSnapshotFull(self._currentScene, forNewClient=True) # todo net sometimes just do partial snapshots
                 bytesToSend = NetworkEventToBytes(NetworkEvent(NET_EVENT_SNAPSHOT_FULL, snapshot.SnapshotToBytes()))
                 self.NetworkServerSend(bytesToSend, self._transportName, networkEvent.sender)
 
@@ -393,9 +450,10 @@ class Engine:
     def NetworkHandleSnapshot(self, networkEvent : NetworkEvent):
         snapshot : NetworkSnapshot = NetworkSnapshot.SnapshotFromBytes(networkEvent.data)
         self._lastSnapshotTimeRecv = time.time()
+        isHost = bool(NetworkState.identity & NET_HOST)
 
         # Prevent input tampering of other clients
-        if NetworkState.identity & NET_HOST:
+        if isHost:
             if networkEvent.sender in snapshot.actionStates:
                 snapshot.actionStates = {networkEvent.sender : snapshot.actionStates[networkEvent.sender]}
             else:
@@ -406,81 +464,85 @@ class Engine:
 
         Input.UpdateNetworkActionState(snapshot.actionStates)
 
-        netEntitySnapshot : NetworkEntitySnapshot
         for netEntitySnapshot in snapshot.entities:
-            # Can only replicate prefabs at the moment
-            if netEntitySnapshot.prefabName == '':
-                continue
-            entityFound = netEntitySnapshot.networkId in self._currentScene.networkedEntities
-
-            # If entity doesnt exist create it
-            ent = None
-            if not entityFound:
-                if not netEntitySnapshot.markDeletion:
-                    ent = assets.NetInstantiate(netEntitySnapshot.prefabName, self._currentScene, netEntitySnapshot.networkId, netEntitySnapshot.ownerId, [0,0])
-            else:
-                ent = self._currentScene.networkedEntities[netEntitySnapshot.networkId]
-            if netEntitySnapshot.markDeletion:
-                if ent:
-                    self._currentScene.DeleteEntity(ent, False if not NetworkState.identity & NET_HOST else True)
-                continue
-
-
-            entVars = ent.GetNetworkVariables()
-            for variable in netEntitySnapshot.variables:
-                for foundVar in entVars:
-                    if foundVar[1].prioritizeOwner and netEntitySnapshot.ownerId == NetworkState.clientId:
-                        continue
-
-                    if foundVar[0] == variable[0] and not foundVar[1].AreBytesEqual(variable[1]):
-                        foundVar[1].SetFromBytes(variable[1], modified=False)
-                        break
-
+            self._HandleEntitySnapshot(netEntitySnapshot, networkEvent.sender, isHost)
 
         if networkEvent.sender == NetworkState.clientId:
             return
 
-        rpc : RPCAction
         for rpc in snapshot.rpcCalls:
+            self._HandleRPC(rpc, networkEvent.sender, isHost)
 
-            system = self._currentScene.GetSystemByName(rpc.systemType) #todo net GetSystemByName is slow. Use dict instead.
-            funcToCall = getattr(system, rpc.funcName)
-            if not hasattr(funcToCall, "__rpc__"):
-                Log(f"ClientId: {networkEvent.sender} has tried to run non RPC function: {rpc.systemType}.{rpc.funcName}", LOG_WARNINGS)
-                continue
-            if NetworkState.identity & NET_HOST:
-                if funcToCall.__rpc__['serverAuthorityRequired'] and NetworkState.clientId != networkEvent.sender:
-                    Log(f"ClientId: {networkEvent.sender} tried to run a RPC function that is serverOnly: {rpc.systemType}.{rpc.funcName}", LOG_WARNINGS)
-                    continue
-                NetworkState.rpcQueue.append(rpc)
+    def _HandleEntitySnapshot(self, netEntitySnapshot : NetworkEntitySnapshot, sender, isHost : bool):
+        # Can only replicate prefabs at the moment
+        if netEntitySnapshot.prefabName == '':
+            return
 
-            funcToCall(self=system, argBytes=rpc.args, isCaller=False)
+        ent = self._currentScene.networkedEntities.get(netEntitySnapshot.networkId)
 
+        # Clients can only create, change or delete entities they own.
+        if isHost and (ent.ownerId if ent else netEntitySnapshot.ownerId) != sender:
+            Log(f"ClientId: {sender} tried to modify entity {netEntitySnapshot.networkId} which it doesn't own", LOG_WARNINGS)
+            return
 
+        if netEntitySnapshot.markDeletion:
+            if ent:
+                self._currentScene.DeleteEntity(ent, isHost)
+            return
+
+        # If entity doesnt exist create it
+        if not ent:
+            if netEntitySnapshot.networkId in self._currentScene.networkDeletedIds:
+                return # Update was sent before the sender knew it was deleted.
+            if netEntitySnapshot.prefabName not in assets.prefabs:
+                Log(f"Received unknown prefab: {netEntitySnapshot.prefabName}", LOG_WARNINGS)
+                return
+            ent = assets.NetInstantiate(netEntitySnapshot.prefabName, self._currentScene, netEntitySnapshot.networkId, netEntitySnapshot.ownerId, [0,0])
+
+        isOwner = ent.HasAuthority()
+        entVars = dict(ent.GetNetworkVariables())
+        for name, incomingBytes in netEntitySnapshot.variables:
+            if name in entVars and entVars[name].ShouldApplyBytes(incomingBytes, isOwner):
+                entVars[name].SetFromBytes(incomingBytes, modified=False)
+
+    def _HandleRPC(self, rpc : RPCAction, sender, isHost : bool):
+        if not isHost and rpc.callerId == NetworkState.clientId:
+            return # We ran it when we called it, this is the server passing it on to everyone.
+
+        system = self._currentScene.GetSystemByName(rpc.systemType) #todo net GetSystemByName is slow. Use dict instead.
+        funcToCall = getattr(system, rpc.funcName, None)
+        if not hasattr(funcToCall, "__rpc__"):
+            Log(f"ClientId: {sender} has tried to run unknown or non RPC function: {rpc.systemType}.{rpc.funcName}", LOG_WARNINGS)
+            return
+        if isHost:
+            if funcToCall.__rpc__['serverAuthorityRequired']:
+                Log(f"ClientId: {sender} tried to run a RPC function that is serverOnly: {rpc.systemType}.{rpc.funcName}", LOG_WARNINGS)
+                return
+            rpc.ValidateArgs(system, funcToCall) # Before it's passed on to the other clients.
+            rpc.callerId = sender
+            NetworkState.rpcQueue.append(rpc)
+
+        funcToCall(self=system, argBytes=rpc.args, isCaller=False)
 
     def AddConnection(self, sender):
         connectionInfo = ConnectionInfo(sender)
         self.connections.append(connectionInfo)
         self.connectionsReference[sender] = connectionInfo
     def RemoveConnection(self, sender):
-        conn : ConnectionInfo = None
-        for conn in self.connections:
-            if conn.connectionReferenceId == sender:
-                break
-        if conn:
+        conn : ConnectionInfo = self.connectionsReference.pop(sender, None)
+        if conn: # Clients that connect but never join don't have one.
             self.connections.remove(conn)
-            self.connectionsReference.pop(sender)
-
-            #Remove sender from input network state
-            currentNetworkState = Input.GetNetworkActionState()
-            if sender in currentNetworkState:
-                currentNetworkState.pop(sender)
+            Input.RemoveNetworkActionState(sender)
+    def _ClearConnections(self):
+        for sender in list(self.connectionsReference):
+            self.RemoveConnection(sender)
+        self._connectedClients.clear()
 
     # If target is None, it will send all
     def NetworkServerSend(self, message, transport, target):
-        self._networkProcessSocket.send_pyobj(NetworkProcessMessage(NET_PROCESS_SERVER_SEND_MESSAGE,
+        self._SendToNetworkProcess(NetworkProcessMessage(NET_PROCESS_SERVER_SEND_MESSAGE,
                                                                     NetworkSendMessage(transport, target,
                                                                           message, NetworkState.clientId if NetworkState.clientId != -1 else None), NET_STALE_DELAY))
 
     def NetworkClientSend(self, message, transport):
-        self._networkProcessSocket.send_pyobj(NetworkProcessMessage(NET_PROCESS_CLIENT_SEND_MESSAGE, NetworkSendMessage(transport, None, message, None), NET_STALE_DELAY))
+        self._SendToNetworkProcess(NetworkProcessMessage(NET_PROCESS_CLIENT_SEND_MESSAGE, NetworkSendMessage(transport, None, message, None), NET_STALE_DELAY))

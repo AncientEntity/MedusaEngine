@@ -16,8 +16,8 @@ class AssetManager:
         self.prefabs = {}
 
 
-    def Instantiate(self, prefab_name : str, currentScene : Scene, position=[0,0]):
-        entity = currentScene.CreateEntity("",position,[])
+    def Instantiate(self, prefab_name : str, currentScene : Scene, position=(0,0)):
+        entity = currentScene.CreateEntity("",list(position),[])
         entity.prefabName = prefab_name
         return self.prefabs[prefab_name](entity, currentScene)
     def FactoryInstantiate(self, prefab_name : str):
@@ -31,8 +31,9 @@ class AssetManager:
 
             return self.NetInstantiate(prefab_name, _currentScene)
         return _NetInstantiate
-    def NetInstantiate(self, prefab_name : str, currentScene : Scene, networkId = None, ownerId = -1, position=[0,0]):
-        if ownerId == -1:
+    def NetInstantiate(self, prefab_name : str, currentScene : Scene, networkId = None, ownerId = None, position=(0,0)):
+        # -1 is a real owner (a dedicated server), so None is what means "owned by whoever is calling".
+        if ownerId is None:
             ownerId = NetworkState.clientId
 
         entity = currentScene.CreateNetworkEntity(prefab_name,position,[], ownerId, networkId)#, Engine._instance.clientId)

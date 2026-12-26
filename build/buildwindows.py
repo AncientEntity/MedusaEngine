@@ -1,5 +1,10 @@
 from cx_Freeze import setup,Executable
-import os, shutil
+import os, shutil, sys
+
+# cx_Freeze looks for engine and game on sys.path, which only has build/ on it unless the IDE adds the project.
+projectDirectory = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.chdir(projectDirectory)
+sys.path.insert(0, projectDirectory)
 
 build_options = {"include_files" : ["engine","game"],
                  "build_exe" : "build/WindowsOutput"}
