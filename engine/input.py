@@ -15,7 +15,9 @@ class Input:
     _actionList : list[InputAction] = []
     _networkActionState : dict[int, bytearray] = {} # clientId, input state bytes
 
-    scroll = 0
+    scroll = 0 # Only set for the frame that the mouse wheel moved.
+    textTyped = "" # Text typed this frame, takes keyboard layout and shift into account.
+    viewport = None # Set when the game is drawn into only a part of the window (see engine.datatypes.viewport).
     quitPressed = False
 
     onWindowResized : dict = {} # Dict of functions that get called on pygame.VIDEORESIZE.
@@ -23,6 +25,7 @@ class Input:
     @staticmethod
     def Init(inputActions):
         Input._actions = inputActions
+        Input._actionList = []
         Input._InitActions()
         Input.LoadBinds()
 
@@ -95,6 +98,9 @@ class Input:
             elif(Input._inputStates[key] == KEYUP):
                 Input._inputStates[key] = KEYINACTIVE
 
+        Input.scroll = 0
+        Input.textTyped = ""
+
         #Check all the new pygame events for quitting and keys.
         for event in pygame.event.get():
             #Quit Button
@@ -107,7 +113,10 @@ class Input:
                 Input._inputStates[event.key] = KEYUP
             #Scrolling
             elif(event.type == pygame.MOUSEWHEEL):
-                Input.scroll = event.y
+                Input.scroll += event.y
+            #Typing
+            elif(event.type == pygame.TEXTINPUT):
+                Input.textTyped += event.text
             #Video Resizing
             elif(event.type == pygame.WINDOWRESIZED):
                 Log("WINDOWRESIZED event triggered", LOG_INFO)
