@@ -3,6 +3,7 @@ from engine.ecs import Scene
 from game.arcade.catalog import CATALOG
 from game.arcade import websaves
 from game.arcade.selectorsystem import CabinetComponent, SelectorSystem
+from game.arcade.settings import CABINET_Y, MARGIN, SPACING
 
 
 class SelectorScene(Scene):
@@ -14,5 +15,5 @@ class SelectorScene(Scene):
     def Init(self):
         websaves.Start()
         for index, entry in enumerate(CATALOG):
-            self.CreateEntity(entry.title, [10 + index * 94, 55], [CabinetComponent(entry, index)])
+            self.CreateEntity(entry.title, [MARGIN + index * SPACING, CABINET_Y], [CabinetComponent(entry, index)])
         super().Init()

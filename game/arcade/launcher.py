@@ -11,7 +11,7 @@ import pygame
 import engine.input
 from engine.ecs import Scene
 from engine.input import Input
-from engine.tools.platform import IsHeadless
+from engine.tools.platform import IsHeadless, IsPlatformWeb
 from game.arcade.catalog import CATALOG
 
 ARCADE = "arcade"
@@ -58,13 +58,20 @@ def _Switch(gameEngine, key):
         newGame = next(entry for entry in CATALOG if entry.key == key).load()()
 
     # The parts of Engine.__init__ and Engine.Init that depend on the game.
+    wasScaled = gameEngine._game.scaledWindow
     gameEngine._game = newGame
     gameEngine.gameName = newGame.name
     gameEngine.fps_clock = pygame.time.Clock() if gameEngine.headless or not newGame.vsync else None
     _SwitchInputs(key, newGame)
     if not IsHeadless():
         oldSize = gameEngine.display.get_size()
+        wasScaled = wasScaled or bool(gameEngine.display.get_flags() & (pygame.SCALED | pygame.FULLSCREEN))
+        if wasScaled != newGame.scaledWindow and not IsPlatformWeb():
+            # SDL can't turn a plain window into a scaled one, so start again with a new window.
+            pygame.display.quit()
+            pygame.display.init()
         gameEngine.CreateDisplay()
+        pygame.mouse.set_visible(True)     # Some games hide it to draw their own.
         if gameEngine.display.get_size() != oldSize:
             _CenterWindow()
         ShowLoading(gameEngine.display)
@@ -89,7 +96,7 @@ def _SwitchInputs(key, newGame):
 
 
 def _CenterWindow():
-    if not hasattr(pygame.display, "set_window_position") or sys.platform == "emscripten":
+    if not hasattr(pygame.display, "set_window_position") or IsPlatformWeb():
         return
     screen, window = pygame.display.get_desktop_sizes()[0], pygame.display.get_surface().get_size()
     pygame.display.set_window_position((max(0, (screen[0] - window[0]) // 2), max(30, (screen[1] - window[1]) // 2)))

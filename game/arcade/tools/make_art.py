@@ -9,12 +9,12 @@ import sys
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, os.getcwd())
-from game.arcade.catalog import CATALOG
+from game.arcade.catalog import CATALOG, ROOM_W
 
 OUT = "game/arcade/art/"
 CLEAR = (0, 0, 0, 0)
 OUTLINE = (16, 12, 28)
-W, H = 480, 270
+W, H = ROOM_W, 270
 FLOOR = 192
 
 
@@ -40,10 +40,8 @@ def Room():
     d.line((0, FLOOR - 6, W, FLOOR - 6), fill=(92, 58, 130))
     # Carpet
     d.rectangle((0, FLOOR, W, H), fill=(28, 18, 48))
-    for _ in range(230):
+    for _ in range(330):
         x, y = random.randrange(W), random.randrange(FLOOR + 3, H)
-        if abs(x - W // 2) < 150 and y > FLOOR + 8:
-            continue   # Calm behind the text
         color = random.choice([(66, 40, 104), (40, 74, 112), (104, 44, 92), (92, 80, 60)])
         shape = random.randrange(3)
         if shape == 0:

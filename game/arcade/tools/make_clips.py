@@ -13,6 +13,7 @@ SIZE = (216, 120)
 FRAMES, EVERY = 40, 6   # 4 seconds at 10 frames a second
 
 # start: frame recording begins. crop: part of the window to show. keys: (frame, key, frames held), or (frame, x, y) to click.
+# aim: (frame, x, y) points for the mouse to glide between.
 SCRIPTS = {
     "flipcrawl": dict(start=430, crop=(270, 570, 660, 367), keys=[(60, "return", 5), (230, "return", 5), (400, "space", 5)]
                       + [(470 + i * 34, "a" if i % 2 else "d", 14) for i in range(8)]),
@@ -23,6 +24,11 @@ SCRIPTS = {
                                        (425, "space", 14), (480, "r", 5)]),
     "deadheat": dict(start=850, crop=(200, 100, 880, 489), keys=[(60, "return", 5), (230, "return", 5), (400, "return", 5), (640, "w", 140),
                                       (800, "space", 5), (815, "w", 300), (880, "d", 22), (960, "a", 30), (1040, "d", 20)]),
+    "leadthemhome": dict(start=1140, crop=(120, 80, 990, 550), keys=[(90, 246, 378), (330, 600, 624)],
+                         aim=[(420, 700, 400), (900, 850, 330), (1140, 900, 300), (1220, 640, 420), (1300, 420, 330), (1380, 700, 480)]),
+    "keeptime": dict(start=1000, crop=(340, 90, 780, 433), keys=[(90, 378, 306), (270, "1", 5)]
+                     + [(290 + i * 24, 192 + 56 * c + 28, 84 + 56 * r + 28) for i, (c, r) in enumerate(
+                         [(4, 3), (6, 5), (8, 3), (10, 5), (12, 3), (5, 6), (7, 2), (9, 6), (11, 2)])] + [(560, "return", 5)]),
 }
 
 
@@ -47,6 +53,10 @@ def Record(key):
 
     def OnFrame(engine, frame):
         nonlocal count
+        for (start, x, y), (end, x2, y2) in zip(script.get("aim", []), script.get("aim", [])[1:]):
+            if start <= frame <= end:
+                t = (frame - start) / (end - start)
+                mouse["position"] = (int(x + (x2 - x) * t), int(y + (y2 - y) * t))
         for kind, value in actions.get(frame, []):
             if kind == "move":
                 mouse["position"] = value

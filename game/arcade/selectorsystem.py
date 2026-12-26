@@ -5,13 +5,15 @@ import pygame
 from engine.ecs import Component, EntitySystem, Scene
 from engine.input import Input
 from engine.tools.platform import IsPlatformWeb
+from game.arcade.catalog import ROOM_W
 from game.arcade.launcher import OpenGame, ShowLoading
 from game.arcade.save import Save
-from game.arcade.settings import SCALE, VIEW_H, VIEW_W
+from game.arcade.settings import CABINET_H, CABINET_W, SCALE, VIEW_H, VIEW_W
 
 ART = "game/arcade/art/"
 AUDIO = "game/arcade/audio/"
-CABINET = (84, 138)
+CABINET = (CABINET_W, CABINET_H)
+SCROLL_EDGE = 0.12       # The view is at the end of the room when the mouse is this close to that side of the window.
 SCREEN = pygame.Rect(6, 34, 72, 40)     # The hole in the cabinet. Clips are drawn into it at the window's resolution.
 CLIP = (SCREEN.w * SCALE, SCREEN.h * SCALE)
 CLIP_FPS = 10
@@ -38,6 +40,8 @@ class SelectorSystem(EntitySystem):
         self.time = 0.0
         self.launchTime = None    # Seconds since a game was chosen
         self.asking = False       # The "leave?" prompt is open
+        self.camera = 0.0         # Left edge of the view
+        self._usingMouse = False  # Otherwise the view follows the selected cabinet
         self._mouse = None
         self._mouseHeld = True    # A click that began in another game doesn't count here
         self._pressedOn = None
@@ -52,6 +56,11 @@ class SelectorSystem(EntitySystem):
         self.lines = pygame.Surface(CLIP, pygame.SRCALPHA)
         for y in range(0, CLIP[1], 3):
             self.lines.fill((0, 0, 0, 46), (0, y, CLIP[0], 1))
+        # Darkens the carpet behind the text, which stays put while the room moves.
+        self.plate = pygame.Surface((VIEW_W, VIEW_H - 198), pygame.SRCALPHA)
+        for x in range(VIEW_W):
+            strength = max(0.0, min(1.0, (VIEW_W / 2 - abs(x - VIEW_W / 2)) / 90))
+            self.plate.fill((*INK, int(170 * strength)), (x, 0, 1, VIEW_H))
         self.black = pygame.Surface((VIEW_W, VIEW_H)).convert()
         self.sounds = {}
         if pygame.mixer.get_init():
@@ -74,6 +83,7 @@ class SelectorSystem(EntitySystem):
         if entry.key == Save.lastGame:
             self.selected = component.index
             component.focus = 1.0
+        self.camera = self._CameraTarget()
 
     # ---- Input ----
 
@@ -91,16 +101,29 @@ class SelectorSystem(EntitySystem):
             self._UpdatePrompt()
         else:
             self._UpdateMenu()
+        self.camera += (self._CameraTarget() - self.camera) * min(1, dt * 7)
         for cabinet in self.cabinets:
             target = 1.0 if cabinet.index == self.selected else 0.0
             cabinet.focus += (target - cabinet.focus) * min(1, dt * 14)
         self._Draw()
+
+    def _CameraTarget(self):
+        if self.asking or self.launchTime is not None:
+            return self.camera
+        furthest = ROOM_W - VIEW_W
+        if self._usingMouse:
+            across = (self._mouse[0] / VIEW_W - SCROLL_EDGE) / (1 - SCROLL_EDGE * 2)
+            return max(0.0, min(1.0, across)) * furthest
+        chosen = next((c for c in self.cabinets if c.index == self.selected), None)
+        middle = chosen.parentEntity.position[0] + CABINET[0] / 2 if chosen else VIEW_W / 2
+        return max(0.0, min(furthest, middle - VIEW_W / 2))
 
     @staticmethod
     def _AnyKey(*keys):
         return any(Input.KeyDown(key) for key in keys)
 
     def _UpdateMenu(self):
+        before = self.selected
         if self._AnyKey(pygame.K_LEFT, pygame.K_a):
             self._Select((self.selected - 1) % len(self.cabinets))
         elif self._AnyKey(pygame.K_RIGHT, pygame.K_d):
@@ -108,6 +131,8 @@ class SelectorSystem(EntitySystem):
         for cabinet in self.cabinets:
             if Input.KeyDown(pygame.K_1 + cabinet.index):
                 self._Select(cabinet.index)
+        if self.selected != before:
+            self._usingMouse = False
         if Input.KeyDown(pygame.K_m):
             Save.sound = not Save.sound
             Save.Write()
@@ -115,15 +140,19 @@ class SelectorSystem(EntitySystem):
 
         x, y = pygame.mouse.get_pos()
         x, y = x / SCALE, y / SCALE
-        over = next((c for c in self.cabinets if pygame.Rect(c.parentEntity.position, CABINET).collidepoint(x, y)), None)
+        over = next((c for c in self.cabinets if self._OnScreen(c).collidepoint(x, y)), None)
         moved = self._mouse is not None and self._mouse != (x, y)
         self._mouse = (x, y)
         held = pygame.mouse.get_pressed()[0]
-        if over and (moved or held and not self._mouseHeld):
+        if moved or held and not self._mouseHeld:
+            self._usingMouse = True
+        if over and self._usingMouse and not held:   # Also while the room slides past a still mouse
             self._Select(over.index)
         clicked = False
         if held and not self._mouseHeld:
             self._pressedOn = over
+            if over:
+                self._Select(over.index)
         elif self._mouseHeld and not held:    # On release, so the game doesn't start with the button down.
             clicked = over is not None and over is self._pressedOn
             self._pressedOn = None
@@ -167,6 +196,10 @@ class SelectorSystem(EntitySystem):
 
     # ---- Drawing ----
 
+    def _OnScreen(self, cabinet):
+        x, y = cabinet.parentEntity.position
+        return pygame.Rect(x - round(self.camera), y, *CABINET)
+
     def _Text(self, text, color, scale=1):
         key = (text, color, scale)
         if key not in self._texts:
@@ -186,11 +219,12 @@ class SelectorSystem(EntitySystem):
     def _Draw(self):
         chosen = self.cabinets[self.selected]
         launch = max(0.0, min(1.0, self.launchTime / LAUNCH_TIME)) if self.launchTime is not None else 0.0
-        self.canvas.blit(self.room, (0, 0))
+        self.canvas.blit(self.room, (-round(self.camera), 0))
         self._DrawSign(chosen.entry.color)
         for cabinet in self.cabinets:
             self._DrawCabinet(cabinet)
         entry = chosen.entry
+        self.canvas.blit(self.plate, (0, 198))
         self._Write(entry.title, VIEW_W / 2, 200, entry.color, 2)
         self._Write(entry.genres, VIEW_W / 2, 223, DIM)
         self._Write(entry.pitch, VIEW_W / 2, 235, WHITE)
@@ -238,7 +272,7 @@ class SelectorSystem(EntitySystem):
                 self.canvas.set_at((int(head[0] + side), int(head[1] - 1)), INK)
 
     def _DrawCabinet(self, cabinet):
-        x, y = cabinet.parentEntity.position
+        x, y = self._OnScreen(cabinet).topleft
         entry, focus = cabinet.entry, cabinet.focus
         if focus > 0.05:     # Light spilling onto the wall and carpet
             for grow, strength in ((7, 0.12), (4, 0.2), (2, 0.55)):
@@ -258,7 +292,7 @@ class SelectorSystem(EntitySystem):
         self.canvas.blit(self._texts[key], (x, y))
 
     def _DrawScreen(self, display, cabinet, darkness, launch):
-        x, y = cabinet.parentEntity.position
+        x, y = self._OnScreen(cabinet).topleft
         position = ((x + SCREEN.x) * SCALE, (y + SCREEN.y) * SCALE)
         # Every clip plays, but the ones you aren't looking at are dim.
         frame = cabinet.frames[int(self.time * CLIP_FPS + cabinet.index * 7) % len(cabinet.frames)]

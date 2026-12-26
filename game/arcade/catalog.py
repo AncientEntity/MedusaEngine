@@ -1,5 +1,6 @@
 """What's in the arcade. To add a game: put it in game/<key>/ with a bulletgame.py, list it here, and record a clip for its
-screen with game/arcade/tools/make_clips.py."""
+screen with game/arcade/tools/make_clips.py, then run make_art.py. The room grows to fit."""
+from game.arcade.settings import CABINET_W, MARGIN, SPACING, VIEW_W
 
 
 # Written out as imports so cx_Freeze finds the games when building for Windows. They must stay inside functions: a game is
@@ -29,6 +30,16 @@ def _DeadHeat():
     return BulletGame
 
 
+def _LeadThemHome():
+    from game.leadthemhome.bulletgame import BulletGame
+    return BulletGame
+
+
+def _KeepTime():
+    from game.keeptime.bulletgame import BulletGame
+    return BulletGame
+
+
 class Entry:
     def __init__(self, key, load, title, genres, pitch, color):
         self.key = key         # Folder in game/, and the name of its clip in game/arcade/art
@@ -45,4 +56,8 @@ CATALOG = [
     Entry("hushpuppies", _HushPuppies, "Hush Puppies", "Stealth + Cooking", "Cook a midnight feast. Don't let the dogs smell it.", (146, 122, 236)),
     Entry("tilldeath", _TillDeath, "Till Death", "Platformer + Farming", "Your crops only grow when you die.", (140, 200, 82)),
     Entry("deadheat", _DeadHeat, "Dead Heat", "Racing + Detective", "Every alibi is a lap time. Break it.", (238, 88, 84)),
+    Entry("leadthemhome", _LeadThemHome, "Lead Them Home", "Lighthouse + Horror", "Ships follow your light. So does everything else.", (228, 214, 166)),
+    Entry("keeptime", _KeepTime, "Keep Time", "Music + Tower Defense", "Your melody is your defence. Write it well.", (236, 122, 180)),
 ]
+
+ROOM_W = max(VIEW_W, MARGIN * 2 + CABINET_W + SPACING * (len(CATALOG) - 1))
