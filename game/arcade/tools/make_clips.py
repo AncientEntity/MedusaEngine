@@ -1,0 +1,75 @@
+"""Records the gameplay shown on each cabinet's screen, by playing the real game with scripted keys and no window.
+Run from the repo root with the project's venv, then shrink the results with make_art.py (needs Pillow):
+    python game/arcade/tools/make_clips.py [key ...]"""
+import importlib
+import os
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.abspath(".claude/skills/medusa-run-and-test/scripts"))
+import harness
+
+SIZE = (216, 120)
+FRAMES, EVERY = 40, 6   # 4 seconds at 10 frames a second
+
+# start: frame recording begins. crop: part of the window to show. keys: (frame, key, frames held), or (frame, x, y) to click.
+SCRIPTS = {
+    "flipcrawl": dict(start=430, crop=(270, 570, 660, 367), keys=[(60, "return", 5), (230, "return", 5), (400, "space", 5)]
+                      + [(470 + i * 34, "a" if i % 2 else "d", 14) for i in range(8)]),
+    "deckhand": dict(start=440, crop=(200, 60, 1100, 611), keys=[(60, 720, 386), (450, "space", 50), (570, "space", 34), (640, "space", 60)]),
+    "hushpuppies": dict(start=520, crop=(0, 190, 1080, 600), keys=[(60, "return", 5), (230, "return", 5), (420, "return", 5), (520, "w", 45), (550, "a", 85),
+                                         (640, "s", 60), (705, "e", 5), (715, "d", 60)]),
+    "tilldeath": dict(start=330, crop=(160, 200, 1000, 556), keys=[(60, "return", 5), (330, "d", 62), (350, "space", 12), (396, "x", 5), (415, "d", 40),
+                                       (425, "space", 14), (480, "r", 5)]),
+    "deadheat": dict(start=850, crop=(200, 100, 880, 489), keys=[(60, "return", 5), (230, "return", 5), (400, "return", 5), (640, "w", 140),
+                                      (800, "space", 5), (815, "w", 300), (880, "d", 22), (960, "a", 30), (1040, "d", 20)]),
+}
+
+
+def Record(key):
+    harness.Setup()
+    import pygame
+    script = SCRIPTS[key]
+    mouse = {"position": (0, 0), "down": False}
+    pygame.mouse.get_pos = lambda: mouse["position"]
+    pygame.mouse.get_pressed = lambda *a, **k: (mouse["down"], False, False)
+    actions = {}
+    for frame, a, b in script["keys"]:
+        if isinstance(a, str):
+            actions.setdefault(frame, []).append((pygame.KEYDOWN, a))
+            actions.setdefault(frame + b, []).append((pygame.KEYUP, a))
+        else:
+            actions.setdefault(frame, []).append(("move", (a, b)))
+            actions.setdefault(frame + 8, []).append(("press", True))
+            actions.setdefault(frame + 14, []).append(("press", False))
+    strip = pygame.Surface((SIZE[0], SIZE[1] * FRAMES))
+    count = 0
+
+    def OnFrame(engine, frame):
+        nonlocal count
+        for kind, value in actions.get(frame, []):
+            if kind == "move":
+                mouse["position"] = value
+            elif kind == "press":
+                mouse["down"] = value
+            else:
+                pygame.event.post(pygame.event.Event(kind, key=pygame.key.key_code(value)))
+        if frame >= script["start"] and (frame - script["start"]) % EVERY == 0:
+            crop = script.get("crop") or engine.display.get_rect()
+            strip.blit(pygame.transform.smoothscale(engine.display.subsurface(crop), SIZE), (0, count * SIZE[1]))
+            count += 1
+        return count == FRAMES
+
+    harness.RunEngine(importlib.import_module(f"game.{key}.bulletgame").BulletGame(), OnFrame)
+    pygame.image.save(strip, f"game/arcade/art/clip_{key}.png")
+    print("Recorded", key)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "--one":
+        key = sys.argv.pop()
+        sys.argv.pop()
+        Record(key)
+    else:   # A process each, as they all run in real time.
+        jobs = [subprocess.Popen([sys.executable, __file__, "--one", key]) for key in sys.argv[1:] or SCRIPTS]
+        sys.exit(max(job.wait() for job in jobs))
