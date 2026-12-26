@@ -17,6 +17,7 @@ class UISystem(EntitySystem):
     def __init__(self):
         super().__init__([UIComponent, RectTransformComponent])
         self.removeOnHeadless = True
+        self.activeInEditMode = True
 
         self.allUIElements = []
         self.rectTransforms = []

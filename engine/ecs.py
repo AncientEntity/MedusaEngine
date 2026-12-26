@@ -1,6 +1,7 @@
 from engine.datatypes.timedevents import TimedEvent
 import random
 
+from engine.constants import MODE_EDIT, MODE_PLAY
 from engine.networking.networkstate import NetworkState
 from engine.networking.variables.networkvarbase import NetworkVarBase
 from engine.networking.variables.networkvarvector import NetworkVarVector
@@ -24,6 +25,8 @@ class Scene:
         self.entities = []
         self.components = {}
         self.game = None
+        self.mode = MODE_PLAY # MODE_PLAY or MODE_EDIT. Set by the engine before Init.
+        self.paused = False # While paused only systems that are also active in edit mode are updated.
         self.sceneSize = (2**21,2**21) # Note: the maximum size pygame.Rect seems to support is (x=-2**29,y=2**29,
                                        #                                                         w=2**30, 2**30)
                                        # Should be a power of 2.
@@ -107,6 +110,8 @@ class Scene:
         #Run each system's update.
         system : EntitySystem
         for system in self.systems:
+            if not system._active or (self.paused and not system.activeInEditMode):
+                continue
             system.Update(self)
             system.TickTimedEvents()
 
@@ -120,17 +125,23 @@ class Scene:
             for targetComponent in system.targetComponents:
                 if (targetComponent not in self.components):
                     self.components[targetComponent] = []
+
+            # A system that isn't active in this mode stays in the scene, but none of its functions get called.
+            system._active = system.activeInEditMode if self.mode == MODE_EDIT else system.activeInPlayMode
+            if not system._active:
+                continue
             system.OnEnable(self) #Pass self into on enable (which is the scene)
 
     def Disable(self):
         for system in self.systems:
-            system.OnDisable(self)
+            if system._active:
+                system.OnDisable(self)
 
     def HandleNewComponents(self): #Runs OnNewComponent for each new component (just added to the scene) for every system that it relates to.
         startComp : Component
         for startComp in self._newComponentQueue:
             for system in self.systems:
-                if self.SystemUsesComponent(startComp, system):
+                if system._active and self.SystemUsesComponent(startComp, system):
                     # if(type(component) in system.targetComponents): #swapped out for the above line as that function considers inheritance.
                     system.OnNewComponent(startComp)
             startComp._registered = True
@@ -147,7 +158,7 @@ class Scene:
         if not component._registered:
             return
         for system in self.systems:
-            if self.SystemUsesComponent(component,system):
+            if system._active and self.SystemUsesComponent(component,system):
             #if(type(component) in system.targetComponents): #swapped out for the above line as that function considers inheritance.
                 system.OnDeleteComponent(component)
         component._registered = False
@@ -262,7 +273,20 @@ class EntitySystem:
 
         self.removeOnHeadless = False
 
+        # Which modes the system runs in, set these in __init__. They are read when the scene starts.
+        # Systems active in edit mode also keep updating while the game is paused.
+        self.activeInPlayMode = True
+        self.activeInEditMode = False
+        self._active = True
+
         self._activeTimedEvents : list[TimedEvent] = []
+
+    # If the system is running inside of a scene that is being edited, rather than played.
+    def IsEditMode(self):
+        return self.game.mode == MODE_EDIT
+
+    def IsPlayMode(self):
+        return self.game.mode == MODE_PLAY
 
     def Update(self, currentScene: Scene):
         pass

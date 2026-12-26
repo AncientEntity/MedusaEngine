@@ -45,6 +45,9 @@ class Engine:
 
         self._currentScene : ecs.Scene = None
         self.running = False
+        self.mode = MODE_PLAY # Always MODE_PLAY, unless the scene is open in the editor.
+        self.paused = False
+        self.onQuit = [] # Functions that get called right before the game quits.
 
         self.headless = "headless" in sys.argv
         engine.tools.platform.headless = self.headless
@@ -192,6 +195,8 @@ class Engine:
         self._currentScene = self._queuedScene
         self._queuedScene = None
         self._currentScene.game = self
+        self._currentScene.mode = self.mode
+        self._currentScene.paused = self.paused
         self._currentScene.Init()
     def GetCurrentScene(self):
         return self._currentScene

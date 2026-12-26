@@ -1,6 +1,12 @@
 # List of engine constants, don't put game constants here
 
 # ----------------------------------------
+# MODE CONSTANTS
+# ----------------------------------------
+MODE_PLAY = 0 # The game is running normally. Always the case outside of the editor.
+MODE_EDIT = 1 # The scene is open in the editor and isn't being played.
+
+# ----------------------------------------
 # INPUT CONSTANTS
 # ----------------------------------------
 KEYINACTIVE = 0b000  # When input/key has no state

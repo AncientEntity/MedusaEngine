@@ -20,6 +20,7 @@ class RenderingSystem(EntitySystem):
     def __init__(self):
         super().__init__([SpriteRenderer,TilemapRenderer,ParticleEmitterComponent,TextRenderer])
         self.removeOnHeadless = True
+        self.activeInEditMode = True
 
         self.cameraPosition = [0,0]
         self.worldPixelsToScreenPixels = (3.0 / 800.0)
