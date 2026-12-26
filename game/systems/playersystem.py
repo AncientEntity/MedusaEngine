@@ -30,7 +30,8 @@ class PlayerSystem(EntitySystem):
     def Update(self, currentScene: Scene):
         for player in currentScene.components[PlayerComponent]:
             self.PlayerMovement(player)
-            RenderingSystem.instance.cameraPosition = player.parentEntity.position
+            if RenderingSystem.instance: # There is no rendering when headless
+                RenderingSystem.instance.cameraPosition = player.parentEntity.position
 
         if Input.KeyPressed(pygame.K_g):
             newSkeleton = prefabs.CreateSkeleton(currentScene)
@@ -60,7 +61,6 @@ class PlayerSystem(EntitySystem):
                 playerSprite.SetFlipX(False)
             moved = True
         if(moved):
-            RenderingSystem.instance.cameraPosition = player.parentEntity.position
             player.parentEntity.GetComponent(SpriteRenderer).sprite = player.runAnim
             if engine.tools.platform.IsPlatformWeb():
                 SetLocalStorage("me_tts_pos", player.parentEntity.position)
