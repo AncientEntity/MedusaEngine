@@ -1,8 +1,7 @@
 #Engine splash screen scene
-import pygame
-
 from engine.components.rendering.spriterenderer import SpriteRenderer
 from engine.datatypes.sprites import Sprite
+from engine.datatypes.spritesheet import SpriteSheet
 from engine.ecs import Scene, EntitySystem
 from engine.systems.renderer import RenderingSystem
 from engine.tools.math import Clamp
@@ -13,32 +12,35 @@ SPLASH_ICON_SCALE = 2           # Size of the icon's pixels, relative to the wor
 
 # Timeline, in seconds
 SPLASH_ICON_IN = 0.3            # How long the icon takes to pop in
-SPLASH_LETTERS_START = 0.8      # The letters start flying out of the icon
-SPLASH_LETTER_TIME = 0.5        # How long each letter flies for
-SPLASH_LETTER_STAGGER = 0.06    # Between one letter leaving and the next
-SPLASH_ICON_OUT_START = 0.95    # The icon shrinks away, uncovering the letters behind it
-SPLASH_ICON_OUT = 0.3
-SPLASH_ENGINE_START = 1.35      # "ENGINE" drops out from under the letters
+SPLASH_LETTERS_START = 0.7      # The letters start flying out of the icon, one to each side at a time
+SPLASH_LETTER_TIME = 0.45       # How long each letter flies for
+SPLASH_LETTER_STAGGER = 0.15    # Between one pair of letters leaving and the next
+SPLASH_ICON_OUT_START = 1.4     # The icon shrinks away, uncovering the last pair already in place behind it
+SPLASH_ICON_OUT = 0.25
+SPLASH_ENGINE_START = 1.6       # "ENGINE" rises into place under the letters
 SPLASH_ENGINE_TIME = 0.25
 SPLASH_FADE_OUT = 0.4           # At the end of SPLASH_DURATION
-SPLASH_DURATION = 3.0
+SPLASH_DURATION = 3.2
 
-# Areas of logo-wordmark.png (x, y, width, height) that move together, in the order they leave the icon.
+SPLASH_WORDMARK_SIZE = (187, 64)
+# Sprites in logo-letters.png and their top left corner in the wordmark. Each row leaves the icon together, outermost first
+# so that no letter has to pass another.
 SPLASH_LETTERS = (
-    ((0, 0, 39, 48),),                          # M
-    ((152, 23, 39, 25), (161, 0, 30, 23)),      # A, around the wrench on the S
-    ((39, 0, 25, 48),),                         # E
-    ((123, 0, 29, 48), (152, 0, 9, 23)),        # S
-    ((64, 0, 28, 48),),                         # D
-    ((92, 0, 31, 48),),                         # U
+    ("letter_m", (0, 8)), ("letter_a", (150, 8)),
+    ("letter_e", (37, 8)), ("letter_s", (124, 0)),
+    ("letter_d", (64, 8)), ("letter_u", (92, 8)),
 )
-SPLASH_ENGINE = ((0, 48, 191, 18),)
-SPLASH_ENGINE_DROP = 12         # How far it drops, in wordmark pixels
+SPLASH_ENGINE = ("engine", (3, 48))
+SPLASH_ENGINE_RISE = 6          # How far it rises, in wordmark pixels
 
 
 #0 to 1 progress of something that starts at start and lasts duration
 def Progress(time, start, duration):
     return Clamp((time - start) / duration, 0, 1)
+
+#Starts fast and slows to a stop, without going past 1
+def EaseOut(t):
+    return 1 - (1 - t) ** 3
 
 #Shoots slightly past 1 then settles back on it
 def EaseOutBack(t, overshoot=1.4):
@@ -61,7 +63,7 @@ class EngineSplashScreenSystem(EntitySystem):
 
     #Makes the logo as large as fits the window.
     def UpdateScale(self, currentScene : Scene):
-        width, height = currentScene.wordmarkSize
+        width, height = SPLASH_WORDMARK_SIZE
         height = max(height, currentScene.iconSize[1] * SPLASH_ICON_SCALE)
 
         self.scale = min(self.game.display.get_width() * SPLASH_SCREEN_FILL / width,
@@ -81,6 +83,15 @@ class EngineSplashScreenSystem(EntitySystem):
             self.finished = True
             self.game.LoadScene(self.game._game.startingScene)
 
+    #Where an entity's center goes for its sprite's top left corner to be at topLeft in the wordmark
+    def WordmarkPosition(self, entity, topLeft):
+        sprite = entity.GetComponent(SpriteRenderer).sprite
+        size = (sprite.get_width(), sprite.get_height())
+        screenSize = self.game.display.get_size()
+        # Land on whole window pixels (odd window sizes have a half pixel center), so rounding can't misalign the pieces
+        return [int(topLeft[i] * self.scale) - int(SPLASH_WORDMARK_SIZE[i] * self.scale / 2) + size[i] / 2 + (screenSize[i] % 2) / 2
+                for i in range(2)]
+
     #Poses everything for the current time
     def Animate(self, currentScene : Scene):
         # Icon
@@ -94,16 +105,18 @@ class EngineSplashScreenSystem(EntitySystem):
 
         # Letters, from the middle of the icon to their place in the wordmark
         for i, entity in enumerate(currentScene.letterEntities):
-            progress = Progress(self.time, SPLASH_LETTERS_START + i * SPLASH_LETTER_STAGGER, SPLASH_LETTER_TIME)
+            progress = Progress(self.time, SPLASH_LETTERS_START + i // 2 * SPLASH_LETTER_STAGGER, SPLASH_LETTER_TIME)
             entity.GetComponent(SpriteRenderer).enabled = progress > 0
-            remaining = (1 - EaseOutBack(progress)) * self.scale
-            entity.position = [-currentScene.letterCenters[i][0] * remaining, -currentScene.letterCenters[i][1] * remaining]
+            travelled = EaseOut(progress)
+            home = self.WordmarkPosition(entity, SPLASH_LETTERS[i][1])
+            entity.position = [home[0] * travelled, home[1] * travelled]
 
         # "ENGINE"
         progress = Progress(self.time, SPLASH_ENGINE_START, SPLASH_ENGINE_TIME)
         engineText = currentScene.engineEntity.GetComponent(SpriteRenderer)
         engineText.enabled = progress > 0
-        currentScene.engineEntity.position = [0, -SPLASH_ENGINE_DROP * (1 - EaseOutBack(progress)) * self.scale]
+        home = self.WordmarkPosition(currentScene.engineEntity, SPLASH_ENGINE[1])
+        currentScene.engineEntity.position = [home[0], home[1] + SPLASH_ENGINE_RISE * (1 - EaseOut(progress)) * self.scale]
 
         # Fade everything out at the end. Set on the scaled surfaces, as Sprite.SetAlpha would rescale each one every frame
         fadeOut = 1 - Progress(self.time, SPLASH_DURATION - SPLASH_FADE_OUT, SPLASH_FADE_OUT)
@@ -124,35 +137,20 @@ class EngineSplashScreenScene(Scene):
 
         self.iconEntity = None
         self.iconSize = None
-        self.wordmarkSize = None
         self.letterEntities = []
-        self.letterCenters = []     # From the middle of the wordmark, in wordmark pixels
         self.engineEntity = None
 
     def Init(self):
-        icon = pygame.image.load("engine/art/logo-icon.png")
-        wordmark = pygame.image.load("engine/art/logo-wordmark.png")
-        self.iconSize = icon.get_size()
-        self.wordmarkSize = wordmark.get_size()
+        icon = Sprite("engine/art/logo-icon.png")
+        letterSheet = SpriteSheet("engine/art/logo-letters.png", -1, "engine/art/logo-letters-map")
+        self.iconSize = (icon.get_width(), icon.get_height())
 
-        # Everything comes out from behind the icon, and "ENGINE" from behind the letters
-        self.iconEntity = self.CreateEntity("Engine Icon", [0,0], [SpriteRenderer(Sprite(icon), 2)])
-        for areas in SPLASH_LETTERS:
-            piece, center = self.CutOut(wordmark, areas)
-            self.letterEntities.append(self.CreateEntity("Engine Wordmark Letter", [0,0], [SpriteRenderer(Sprite(piece), 1)]))
-            self.letterCenters.append(center)
-        engineText, _ = self.CutOut(wordmark, SPLASH_ENGINE)
-        self.engineEntity = self.CreateEntity("Engine Wordmark Subtitle", [0,0], [SpriteRenderer(Sprite(engineText), 0)])
+        # The letters come out from behind the icon
+        self.iconEntity = self.CreateEntity("Engine Icon", [0,0], [SpriteRenderer(icon, 1)])
+        for name, _ in SPLASH_LETTERS:
+            self.letterEntities.append(self.CreateEntity("Engine " + name, [0,0], [SpriteRenderer(Sprite(letterSheet[name]), 0)]))
+        self.engineEntity = self.CreateEntity("Engine Subtitle", [0,0], [SpriteRenderer(Sprite(letterSheet[SPLASH_ENGINE[0]]), 0)])
 
         super().Init()
-
-    #Copies areas of the wordmark onto an empty surface of the same size, so that every piece lines up at the same position.
-    #Also returns the center of what was copied, relative to the center of the wordmark.
-    def CutOut(self, wordmark : pygame.Surface, areas):
-        piece = pygame.Surface(wordmark.get_size(), pygame.SRCALPHA)
-        for area in areas:
-            piece.blit(wordmark, area[:2], area)
-        bounds = piece.get_bounding_rect()
-        return piece, (bounds.centerx - wordmark.get_width() / 2, bounds.centery - wordmark.get_height() / 2)
 
 engineSplashScreenScene = EngineSplashScreenScene

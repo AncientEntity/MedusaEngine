@@ -13,7 +13,7 @@ setup(name = "Unnamed MedusaEngine Game",
       version = "0.1",
       description = "",
       options = {"build_exe" : build_options},
-      executables=[Executable("main.py", base="GUI")])
+      executables=[Executable("main.py", base="GUI", icon="engine/art/logo-icon.ico")])
 
 def RemoveFiles(directory):
     # Remove Source Files
