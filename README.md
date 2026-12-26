@@ -39,12 +39,12 @@ Below is the intended project structure but doesn't necessarily need to be follo
 - `/editor`: This directory contains the editor. It is a regular game made with the engine, that runs the game in `/game` inside of it. It isn't included in builds.
 
 # Editor
-Run `main_editor.py` (or the "run editor" run configuration). It can create and edit scene files, and play, pause and stop any scene.
+Run `main_editor.py` (or the "run editor" run configuration). It can create and edit scenes and prefabs, and play, pause and stop scenes.
 
 - Click a value in the inspector to change it. A white property is set in the scene file, and the x next to it resets it.
 - With nothing selected, the inspector shows the scene's Tiled map and systems.
 - Changes to the game's code, maps and art are loaded automatically. While playing this waits until you stop. Changes to `/engine` and `/editor` need a restart.
-- Scenes made in code can be viewed and played, but not saved.
+- Scenes made in code aren't listed. If a game has no scene files, its starting scene can still be viewed and played.
 
 ## Scene files
 Scene files (`.scene`) are JSON, and are loaded by path: `self.game.LoadScene("game/scenes/example.scene")`. `startingScene` can be a path as well.
@@ -58,7 +58,15 @@ class ExampleScene(FileScene): # from engine.scenes.filescene
         super().LevelStart() # Creates the entities
 ```
 
-The editor finds components and systems in `components/`, `systems/`, `prefabs/` and `scenes/`. A component's properties are its constructor's arguments and its public attributes. Prefabs need to be registered (see `game/prefabs.py`). Scene files refer to all of these by module and name, so update the scene files after renaming or moving one.
+The editor finds components and systems in `components/`, `systems/`, `prefabs/` and `scenes/`. A component's properties are its constructor's arguments and its public attributes. Scene and prefab files refer to these by module and name, so update the files after renaming or moving one.
+
+## Prefabs
+Prefab files (`.prefab`) contain an entity, and are used by scene files or created from code. Changing a prefab changes every entity made from it, except for properties that were set on that entity.
+```python
+assets.Instantiate("game/prefabs/skeleton.prefab", currentScene, position=[0, 0])
+assets.NetInstantiate("game/prefabs/skeleton.prefab", currentScene, position=[0, 0]) # Replicated in multiplayer
+```
+A prefab only has data, so behaviour belongs in a system. Prefabs registered in code (`assets.prefabs`) still work.
 
 ## Edit mode
 Each `EntitySystem` chooses which modes it runs in, in its `__init__`:
