@@ -112,6 +112,7 @@ class TextRenderer(RendererComponent):
             return
         self._textAlign = alignment
         self.CalculateAlignmentOffset()
+    align = property(lambda self: self._textAlign, SetAlign)
     def SetShadow(self, hasShadow : bool, shadowColor, offset : int):
         if(self._shadowEnabled == hasShadow and self._shadowColor == shadowColor):
             return

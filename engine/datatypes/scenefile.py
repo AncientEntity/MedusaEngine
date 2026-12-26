@@ -1,8 +1,9 @@
-# Reading, writing and creating things from scene files (.scene). See engine/scenes/filescene.py for the scene itself.
+# Reading, writing and creating things from scene files (.scene) and prefab files (.prefab). See engine/scenes/filescene.py
+# for the scene itself. Prefabs are created with assets.Instantiate or assets.NetInstantiate, using the path as the name.
 #
-# A scene file is JSON. Python objects are referenced by name:
+# Both are JSON. A prefab file has the name and components of an entity, in the same format as an entity in a scene file. Python objects are referenced by name:
 #   Components, systems and sprite sheets:  "game.systems.playersystem:PlayerSystem"  (module:variable)
-#   Prefabs:                                "game.prefabs:player"                      (module that defines it:prefab name)
+#   Prefabs:                                "game/prefabs/player.prefab", or "module:name" for one registered in code
 #   Sprites:                                "game/art/crate.png" or "game.assets:dungeonTileSet[crate]" (sheet[sprite name])
 # Property values are plain JSON, except for those handled in EncodeValue/DecodeValue.
 import copy
@@ -10,24 +11,50 @@ import importlib
 import inspect
 import json
 import os
+import posixpath
 
 import pygame
 
 from engine.datatypes.assetmanager import assets
 from engine.datatypes.sprites import AnimatedSprite, Sprite
 from engine.ecs import Component
+from engine.logging import Log, LOG_WARNINGS
 
 SCENE_FILE_VERSION = 1
 SCENE_FILE_EXTENSION = ".scene"
+PREFAB_FILE_EXTENSION = ".prefab"
 
 unsavedScenes = {} # {path : data}. The editor puts scenes with unsaved changes here, they are used instead of the file.
+unsavedPrefabs = {} # Same for prefabs.
+
+# Prefabs can be created often while playing, so their files are only read once.
+_prefabCache = {}
+_surfaceCache = {}
 
 
 def LoadSceneData(path):
     if path in unsavedScenes:
         return copy.deepcopy(unsavedScenes[path])
-    with open(path, "r", encoding="utf-8") as sceneFile:
-        data = json.load(sceneFile)
+    return _ReadFile(path)
+
+def LoadPrefabData(path):
+    if path in unsavedPrefabs:
+        return unsavedPrefabs[path]
+    if path not in _prefabCache:
+        # Clients and servers tell each other which prefabs to create, so don't let them read files from anywhere.
+        if os.path.isabs(path) or ":" in path or "\\" in path or posixpath.normpath(path).startswith(".."):
+            raise ValueError(f"Invalid prefab path: {path}")
+        _prefabCache[path] = _ReadFile(path)
+    return _prefabCache[path]
+
+# Makes changed prefab and art files get read again.
+def ClearCaches():
+    _prefabCache.clear()
+    _surfaceCache.clear()
+
+def _ReadFile(path):
+    with open(path, "r", encoding="utf-8") as openedFile:
+        data = json.load(openedFile)
     if data.get("version", 0) > SCENE_FILE_VERSION:
         raise ValueError(f"{path} was made with a newer version of the engine")
     return data
@@ -50,8 +77,10 @@ def FindReference(reference):
     return getattr(importlib.import_module(moduleName), name)
 
 def InstantiatePrefab(reference, scene, position):
-    moduleName, prefabName = reference.split(":", 1)
-    importlib.import_module(moduleName) # Prefabs get registered when their module is imported.
+    prefabName = reference
+    if ":" in reference:
+        moduleName, prefabName = reference.split(":", 1)
+        importlib.import_module(moduleName) # Prefabs get registered when their module is imported.
     entity = assets.Instantiate(prefabName, scene, position=list(position))
     entity.position = list(position) # The prefab may have changed it.
     return entity
@@ -60,7 +89,9 @@ def LoadSpriteSurface(reference):
     if reference.endswith("]"):
         sheetReference, spriteName = reference[:-1].split("[", 1)
         return FindReference(sheetReference).sprites[spriteName]
-    return pygame.image.load(reference)
+    if reference not in _surfaceCache:
+        _surfaceCache[reference] = pygame.image.load(reference)
+    return _surfaceCache[reference] # Sprites make their own copy.
 
 # ---- Values ----
 
@@ -132,3 +163,47 @@ def SetProperty(target, name, value):
 
 def GetProperty(target, name):
     return getattr(target, name) if hasattr(target, name) else getattr(target, "_" + name, None)
+
+# ---- Entities ----
+
+# Adds the components of an entity in a scene or prefab file. Those that the entity already has from its prefab only get
+# their properties changed. Returns them in the order of the file, with None for any that couldn't be created.
+# attempt(description, func) returns the result of func, or None if it failed.
+def AddComponents(componentsData, entity, scene, attempt):
+    existing = {GetReference(type(component)): component for component in reversed(entity.components)}
+    components = [None] * len(componentsData)
+
+    # Components that need another component of the entity are created last.
+    def NeedsSibling(index):
+        componentClass = attempt(None, lambda: FindReference(componentsData[index]["type"]))
+        return componentClass is not None and any(IsSiblingParameter(p) for p in GetConstructorParameters(componentClass))
+
+    for i in sorted(range(len(componentsData)), key=NeedsSibling):
+        reference, properties = componentsData[i]["type"], componentsData[i].get("properties", {})
+        if reference in existing:
+            components[i] = existing[reference]
+            for name, value in properties.items():
+                attempt(f"{entity.name}, {name}", lambda: SetProperty(components[i], name, DecodeValue(value)))
+        else:
+            components[i] = attempt(f"{entity.name}, {reference}", lambda: CreateObject(
+                FindReference(reference), properties, entity.GetComponent))
+            if components[i]:
+                scene.AddComponent(components[i], entity)
+    return components
+
+# Fills an entity with what is in the prefab file. Used by assets.Instantiate and assets.NetInstantiate.
+def CreatePrefabEntity(path, entity, scene):
+    data = LoadPrefabData(path)
+    entity.name = data.get("name") or posixpath.basename(path).removesuffix(PREFAB_FILE_EXTENSION)
+
+    def Attempt(description, func):
+        try:
+            return func()
+        except Exception as error:
+            if description:
+                message = f"{description}: {type(error).__name__}: {error}"
+                getattr(scene, "loadErrors", []).append(f"{path}: {message}")
+                Log(f"Problem in {path}: {message}", LOG_WARNINGS)
+            return None
+    AddComponents(data.get("components", []), entity, scene, Attempt)
+    return entity

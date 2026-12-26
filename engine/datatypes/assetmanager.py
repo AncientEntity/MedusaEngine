@@ -16,10 +16,17 @@ class AssetManager:
         self.prefabs = {}
 
 
+    # prefab_name is the path of a prefab file made with the editor, or the name of a prefab registered in code.
+    def GetPrefab(self, prefab_name : str):
+        if prefab_name not in self.prefabs and prefab_name.endswith(".prefab"):
+            from engine.datatypes.scenefile import CreatePrefabEntity # Imported here as it imports this file.
+            return lambda entity, currentScene : CreatePrefabEntity(prefab_name, entity, currentScene)
+        return self.prefabs[prefab_name]
+
     def Instantiate(self, prefab_name : str, currentScene : Scene, position=[0,0]):
         entity = currentScene.CreateEntity("",position,[])
         entity.prefabName = prefab_name
-        return self.prefabs[prefab_name](entity, currentScene)
+        return self.GetPrefab(prefab_name)(entity, currentScene)
     def FactoryInstantiate(self, prefab_name : str):
         def _Instantiate(_currentScene : Scene):
             return self.Instantiate(prefab_name, _currentScene)
@@ -38,7 +45,7 @@ class AssetManager:
         entity = currentScene.CreateNetworkEntity(prefab_name,position,[], ownerId, networkId)#, Engine._instance.clientId)
         entity.prefabName = prefab_name
 
-        return self.prefabs[prefab_name](entity, currentScene)
+        return self.GetPrefab(prefab_name)(entity, currentScene)
 
 def DefinePrefab(prefabName): # todo add "serverInstantiateOnly" as an option...
     def decorator(func):
