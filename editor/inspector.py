@@ -11,8 +11,9 @@ from engine.ecs import Scene
 ANCHORS = {name[6:].lower(): value for name, value in vars(constants).items() if name.startswith("ALIGN_") and value is not None}
 
 
-def _Header(text, onRemove=None, color=theme.COLOR_EDIT):
-    return Row(text, onRemove=onRemove, color=color, background=theme.COLOR_ROW_HEADER)
+def _Header(text, onRemove=None, color=theme.COLOR_EDIT, onClick=None, isSelected=False):
+    return Row(text, onClick=onClick, onRemove=onRemove, color=color,
+               background=theme.COLOR_ROW_SELECTED if isSelected else theme.COLOR_ROW_HEADER)
 
 def _Action(text, onClick):
     return Row("+ " + text if not text.startswith("<") else text, onClick=onClick, color=theme.COLOR_PLAY)
@@ -32,6 +33,8 @@ class Inspector:
 
     def GetRows(self):
         scene = self.scene
+        if len(scene.selectedIndices) > 1:
+            return self.GetMultipleRows()
         if scene.selectedKey or scene.selectedEntity:
             if scene.document and scene.selectedIndex is not None:
                 return self.GetFileEntityRows(scene.selectedIndex)
@@ -101,6 +104,22 @@ class Inspector:
 
     # ---- Entities from the scene file ----
 
+    def GetMultipleRows(self):
+        scene = self.scene
+        rows = [_Header(f"{len(scene.selectedIndices)} entities selected")]
+        if not scene.CanEditEntities():
+            return rows
+        return rows + [_Action("Copy (Ctrl+C)", scene.Copy), _Action("Cut (Ctrl+X)", scene.Cut),
+                       _Action("Duplicate (Ctrl+D)", scene.DuplicateSelected),
+                       Row("Delete (Del)", onClick=scene.DeleteSelectedEntities, color=theme.COLOR_ERROR)]
+
+    # Starts typing in the name row of the selected entity.
+    def RenameSelected(self):
+        index = self.scene.selectedIndex
+        if self.scene.CanEdit() and index is not None:
+            self.scene.SelectIndices([index])
+            next(row for row in self.GetFileEntityRows(index) if row.text == "name").onClick()
+
     def GetFileEntityRows(self, index):
         scene, canEdit = self.scene, self.scene.CanEdit()
         entityData = scene.document.data["entities"][index]
@@ -119,9 +138,9 @@ class Inspector:
 
         prefab = entityData.get("prefab")
         rows = [_Header("Prefab" if scene.IsEditingPrefab() else "Entity"),
-                self._TypingRow("name", name, ("entity", index, "name"), SetName, canEdit)]
+                self.GetTypingRow("name", name, ("entity", index, "name"), SetName, canEdit)]
         if not scene.IsEditingPrefab(): # Its position is decided when it is created.
-            rows.append(self._TypingRow("position", ToText(position), ("entity", index, "position"), SetPosition, canEdit))
+            rows.append(self.GetTypingRow("position", ToText(position), ("entity", index, "position"), SetPosition, canEdit))
         if prefab:
             rows.append(Row("prefab", ShortenReference(prefab), color=theme.COLOR_TEXT_DIM))
             if canEdit and prefab in scene.catalog.prefabFiles:
@@ -132,13 +151,13 @@ class Inspector:
         componentsData = entityData.get("components", [])
         fileComponents = getattr(gameScene, "fileComponents", [])
         liveComponents = fileComponents[index] if index < len(fileComponents) else []
-        prefabTypes = self._GetPrefabTypes(live)
+        prefabTypes = scene.GetPrefabTypes(live)
 
         def GetFileRows(i, component):
             reference = componentsData[i]["type"]
             canRemove = canEdit and reference not in prefabTypes
             rows = [self._ComponentHeader(ShortenReference(reference), component, (lambda: scene.Change(
-                lambda data: data["entities"][index]["components"].pop(i))) if canRemove else None)]
+                lambda data: data["entities"][index]["components"].pop(i))) if canRemove else None, (reference, i))]
             return rows + self._GetPropertyRows(_FindClass(reference), componentsData[i].get("properties", {}), component,
                                                 lambda data: data["entities"][index]["components"][i])
 
@@ -150,7 +169,7 @@ class Inspector:
                 rows += GetFileRows(i, component)
             else:
                 reference = GetReference(type(component))
-                rows.append(self._ComponentHeader(type(component).__name__, component))
+                rows.append(self._ComponentHeader(type(component).__name__, component, None, (reference, None)))
                 rows += self._GetPropertyRows(type(component), {}, component,
                                               lambda data, reference=reference: self._GetComponentData(data["entities"][index], reference))
         for i in range(len(componentsData)):
@@ -166,12 +185,8 @@ class Inspector:
                 rows.append(_Action("Turn into a prefab", lambda: self.ui.OpenPicker("New prefab, type its name", [], None,
                                                                                   scene.CreatePrefabFromSelected)))
             rows.append(_Action("Duplicate (Ctrl+D)", scene.DuplicateSelected))
-            rows.append(Row("Delete (Del)", onClick=scene.DeleteSelected, color=theme.COLOR_ERROR))
+            rows.append(Row("Delete (Del)", onClick=scene.DeleteSelectedEntities, color=theme.COLOR_ERROR))
         return rows
-
-    # Types of the components that the entity's prefab creates itself.
-    def _GetPrefabTypes(self, live):
-        return getattr(self.scene.embedded.GetCurrentScene(), "prefabComponentTypes", {}).get(live, set())
 
     def _GetComponentData(self, entityData, reference):
         components = entityData.setdefault("components", [])
@@ -181,15 +196,17 @@ class Inspector:
         components.append({"type": reference})
         return components[-1]
 
-    def _ComponentHeader(self, name, component, onRemove=None):
+    # Clicking it selects the component, so it can be copied. key is what SelectComponent needs.
+    def _ComponentHeader(self, name, component, onRemove, key):
+        selecting = {"onClick": lambda: self.scene.SelectComponent(*key), "isSelected": self.scene.selectedComponent == key}
         if not component:
-            return _Header(name + " (couldn't be created)", onRemove, theme.COLOR_ERROR)
+            return _Header(name + " (couldn't be created)", onRemove, theme.COLOR_ERROR, **selecting)
         gameScene = self.scene.embedded.GetCurrentScene()
         if self.scene.IsEditingPrefab():
-            return _Header(name, onRemove) # The systems are decided by the scenes that use it.
+            return _Header(name, onRemove, **selecting) # The systems are decided by the scenes that use it.
         if not any(Scene.SystemUsesComponent(gameScene, component, system) for system in gameScene.systems):
-            return _Header(name + " (no system uses it)", onRemove, theme.COLOR_PAUSED)
-        return _Header(name, onRemove)
+            return _Header(name + " (no system uses it)", onRemove, theme.COLOR_PAUSED, **selecting)
+        return _Header(name, onRemove, **selecting)
 
     # ---- Entities and scenes made in code ----
 
@@ -253,7 +270,7 @@ class Inspector:
                         initial = text
                     elif isinstance(value, float):
                         initial = repr(value)
-                    row = self._TypingRow(prop.name, text, (id(classObject), prop.name),
+                    row = self.GetTypingRow(prop.name, text, (id(classObject), prop.name),
                                           lambda typed, prop=prop, SetValue=SetValue: SetValue(FromText(typed, prop.kind, prop.default)),
                                           True, initial)
                 row.color = theme.COLOR_TEXT if isSet else theme.COLOR_TEXT_DIM
@@ -272,7 +289,7 @@ class Inspector:
                    onRemove=onRemove if canEdit and value else None)
 
     # Click to type a value. key identifies the row, as rows get recreated every frame.
-    def _TypingRow(self, name, text, key, onCommit, canEdit, initial=None):
+    def GetTypingRow(self, name, text, key, onCommit, canEdit, initial=None):
         row = Row(name, text, color=theme.COLOR_TEXT_DIM)
         if canEdit:
             row.onClick = lambda: self.ui.StartTyping(key, text if initial is None else initial, onCommit)

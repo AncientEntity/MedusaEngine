@@ -4,6 +4,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+import buildsettings
+
+settings = buildsettings.Load()
 skipAll = True if "--skipAll" in sys.argv else False
 
 def GetAnswer(text, default):
@@ -21,16 +24,27 @@ def GetAnswer(text, default):
 workingDirectory = Path.cwd()
 templatePath = str(workingDirectory) + "\\build\\medusaweb.tmpl"
 
-shouldUMEBlock = GetAnswer("Enable ume_block?", True)
-getArchive = GetAnswer("Archive? (Y for itch.io uploads..., etc)", False)
+shouldUMEBlock = GetAnswer("Enable ume_block?", settings["webUmeBlock"])
+# --serve always runs it in a local server, and --build never does.
+getArchive = False if "--serve" in sys.argv else GetAnswer("Archive? (Y for itch.io uploads..., etc)", settings["webArchive"])
+buildOnly = "--build" in sys.argv
 
 def ConstructCL():
-    cl = [".venv\\Scripts\\pygbag.exe"]
+    cl = [sys.executable, "-m", "pygbag"]
     if shouldUMEBlock == False:
         cl.append("--ume_block")
         cl.append("0")
     if getArchive:
         cl.append("--archive")
+    if buildOnly:
+        cl.append("--build")
+    if settings["name"]:
+        cl.append("--title")
+        cl.append(settings["name"])
+    cl.append("--icon")
+    cl.append(settings["icon"])
+    cl.append("--port")
+    cl.append(str(settings["webPort"]))
     cl.append("--disable-sound-format-error") # Web builds only support OGG files, but sometimes you have both...
     cl.append("--template") # Web builds only support OGG files, but sometimes you have both...
     cl.append(templatePath) # Web builds only support OGG files, but sometimes you have both...
@@ -47,4 +61,4 @@ shutil.copy2("favicon.png", "build\\webtemp")
 
 cl = ConstructCL()
 print(f"Building with: {cl}")
-subprocess.run(cl)
+sys.exit(subprocess.run(cl).returncode)

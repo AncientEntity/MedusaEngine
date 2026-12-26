@@ -18,6 +18,7 @@ from engine.scenes.filescene import FileScene
 from engine.systems.renderer import RenderingSystem
 from engine.tools.gameclock import GameClock
 
+STEP_TIME = 1 / 60 # Seconds that pass when stepping a frame.
 FILE_ENTITY = "$file" # First part of the key of entities that are in the scene file.
 
 
@@ -38,10 +39,11 @@ class EmbeddedEngine(Engine):
         self.reloadError = None # Why the newest code can't be loaded, None if it is loaded.
         self.viewport = Viewport(self._game.windowSize)
 
-        self._editCameras = {} # {scene : camera position}
+        self._editCameras = {} # {scene : (camera position, zoom)}
         self._entityKeys = {} # {entity : entity key}
 
         self._stopRequested = False
+        self._stepRequested = False
         self.codeReloader = CodeReloader()
         self.codeVersion = 0 # Goes up each time the game's code is reloaded.
 
@@ -138,6 +140,10 @@ class EmbeddedEngine(Engine):
         if pygame.mixer.get_init():
             pygame.mixer.pause() if paused else pygame.mixer.unpause()
 
+    # Runs a single frame while paused.
+    def Step(self):
+        self._stepRequested = self.mode == MODE_PLAY and self.paused
+
     # The game asking to quit only stops playing.
     def Quit(self):
         self._stopRequested = True
@@ -162,8 +168,14 @@ class EmbeddedEngine(Engine):
             self.Stop()
 
     def _TickGame(self):
+        isStepping, self._stepRequested = self._stepRequested and self.paused, False
+        if isStepping:
+            self.SetPaused(False)
+            GameClock.Advance(STEP_TIME)
         tickStart = time.time()
         self.deltaTime = 0 if self.paused else min(tickStart - self._lastTickStart, self.maxDeltaTime)
+        if isStepping:
+            self.deltaTime = STEP_TIME
         self._lastTickStart = tickStart
         self.frameStartTime = GameClock.Now()
 
@@ -173,6 +185,8 @@ class EmbeddedEngine(Engine):
             self.NetworkTick()
         if self._currentScene:
             self._currentScene.Update()
+        if isStepping:
+            self.SetPaused(True)
 
     def _SwitchMode(self, mode):
         with self._AsActiveEngine():
@@ -222,7 +236,7 @@ class EmbeddedEngine(Engine):
         self._entityKeys = {}
         if scene:
             if self.mode == MODE_EDIT and self._renderingInstance in scene.systems:
-                self._editCameras[self.GetSceneId(scene)] = list(self._renderingInstance.cameraPosition)
+                self._editCameras[self.GetSceneId(scene)] = (list(self._renderingInstance.cameraPosition), self._renderingInstance._zoom)
             try:
                 scene.Disable()
             except Exception:
@@ -255,7 +269,10 @@ class EmbeddedEngine(Engine):
 
         sceneId = self.GetSceneId(scene)
         if self.mode == MODE_EDIT and sceneId in self._editCameras and RenderingSystem.instance:
-            RenderingSystem.instance.cameraPosition = self._editCameras[sceneId][:]
+            position, zoom = self._editCameras[sceneId]
+            RenderingSystem.instance.cameraPosition = position[:]
+            if zoom != 1:
+                self.SetZoom(zoom)
 
         if getattr(scene, "loadErrors", None):
             self.lastError = scene.loadErrors[0]
@@ -287,6 +304,17 @@ class EmbeddedEngine(Engine):
             if entityKey == key:
                 return entity if entity.IsAlive() else None
         return None
+
+    # {index in the scene file : entity}, without those that were deleted or couldn't be created.
+    def GetFileEntities(self):
+        return {key[1]: entity for entity, key in self._entityKeys.items() if key[0] == FILE_ENTITY and entity.IsAlive()}
+
+    # Only for edit mode, it isn't used when playing.
+    def SetZoom(self, zoom):
+        rendering = self.GetRendering()
+        if rendering:
+            rendering._zoom = zoom
+            rendering.InitializeScreenData()
 
     def GetRendering(self):
         return self._currentScene.GetSystemByClass(RenderingSystem) if self._currentScene else None

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "systems": [
+    {
+      "type": "engine.systems.renderer:RenderingSystem"
+    },
+    {
+      "type": "engine.systems.ui:UISystem"
+    }
+  ],
+  "entities": []
+}

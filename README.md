@@ -42,9 +42,25 @@ Below is the intended project structure but doesn't necessarily need to be follo
 Run `main_editor.py` (or the "run editor" run configuration). It can create and edit scenes and prefabs, and play, pause and stop scenes.
 
 - Click a value in the inspector to change it. A white property is set in the scene file, and the x next to it resets it.
-- With nothing selected, the inspector shows the scene's Tiled map and systems.
+- F1 lists every shortcut. With nothing selected, the inspector shows the scene's Tiled map and systems.
 - Changes to the game's code, maps and art are loaded automatically. While playing this waits until you stop. Changes to `/engine` and `/editor` need a restart.
 - Scenes made in code aren't listed. If a game has no scene files, its starting scene can still be viewed and played.
+
+## Scene view
+- Click to select, Ctrl+click to add or remove, and drag from an empty spot to box select. Drag an entity to move everything that is selected, or drag its arrows to move along one axis.
+- Drag with the right or middle mouse button to move the camera, scroll to zoom, and press F to show the selected entity.
+- The toolbar toggles the grid, snapping to it (hold Alt to do the opposite), and the outlines of colliders.
+- Drag a prefab from the list into the scene to add it.
+- While the game is paused, Step (F7) runs a single frame.
+
+## Copying
+Ctrl+C, Ctrl+X and Ctrl+V work on entities, components and systems, also between scenes, and on text while typing. Click the name of a component to select it. Entities are pasted at the mouse, or where they came from with Ctrl+Shift+V. Pasting a component in an entity that already has it only sets the copied properties.
+
+## Preferences
+Ctrl+, opens the preferences, such as the grid size and autosave. They are saved in `config/editor.json`, which isn't in git.
+
+## Building
+Ctrl+B opens the build settings, and builds the game for Windows or web without closing the editor. The settings are saved in `buildsettings.json`, and are also used when running `build/buildwindows.py` or `build/buildweb.py` yourself. The output of the last build is in `build/build.log`.
 
 ## Scene files
 Scene files (`.scene`) are JSON, and are loaded by path: `self.game.LoadScene("game/scenes/example.scene")`. `startingScene` can be a path as well.

@@ -16,6 +16,9 @@ def CleanWindows():
     print("Cleaning Windows")
     if(os.path.exists("build\\WindowsOutput")):
         shutil.rmtree("build\\WindowsOutput")
+    for file in ("build\\WindowsOutput.zip", "build\\icon.ico"):
+        if os.path.exists(file):
+            os.remove(file)
     print("Windows Cleaned")
 
 if __name__ == "__main__":

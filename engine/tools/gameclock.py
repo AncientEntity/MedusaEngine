@@ -12,6 +12,11 @@ class GameClock:
         currentTime = time.time() if GameClock._pausedAt is None else GameClock._pausedAt
         return currentTime - GameClock._pausedDuration
 
+    # Skips ahead, used by the editor to step through frames.
+    @staticmethod
+    def Advance(seconds):
+        GameClock._pausedDuration -= seconds
+
     @staticmethod
     def SetPaused(paused : bool):
         if paused == GameClock.IsPaused():

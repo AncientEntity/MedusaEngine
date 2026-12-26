@@ -32,6 +32,7 @@ class RenderingSystem(EntitySystem):
 
         # Screen Data
         self._renderScale = 3
+        self._zoom = 1 # Used by the editor to zoom in on the scene.
         self._renderTarget = None
         self._screenSize = None
         self._scaledScreenSize = None
@@ -87,12 +88,11 @@ class RenderingSystem(EntitySystem):
     def CalculateRenderScale(self):
         if self.overrideRenderScale:
             self._renderScale = self.overrideRenderScale
-            return
-
-        if self.game.display.get_width() > self.game.display.get_height():
+        elif self.game.display.get_width() > self.game.display.get_height():
             self._renderScale = self.game.display.get_width() * self.worldPixelsToScreenPixels
         else:
             self._renderScale = self.game.display.get_height() * self.worldPixelsToScreenPixels
+        self._renderScale *= self._zoom
 
     def InsertIntoSortedRenderOrder(self,component : RendererComponent):
         # If _sortedRenderOrder is empty, just simply add and exit.
