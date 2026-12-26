@@ -1,4 +1,5 @@
 import importlib
+import importlib.util
 import os
 import sys
 import time
@@ -41,7 +42,12 @@ class CodeReloader:
                 if self._IsGameModule(prefab.__module__):
                     assets.prefabs.pop(name)
             importlib.invalidate_caches()
-            return getattr(importlib.import_module(type(game).__module__), type(game).__name__)()
+            newGame = getattr(importlib.import_module(type(game).__module__), type(game).__name__)()
+            # Scene files load components and systems by name, so import those now to find errors in them.
+            for name in oldModules:
+                if name not in sys.modules and importlib.util.find_spec(name): # No spec if the file was deleted.
+                    importlib.import_module(name)
+            return newGame
         except (Exception, SystemExit):
             self._RemoveGameModules()
             sys.modules.update(oldModules)
