@@ -1,21 +1,14 @@
-from engine.datatypes.sprites import AnimatedSprite
+from engine.datatypes.sprites import Sprite
 from engine.ecs import Component
-import pygame
-
-from game import assets
 
 
 class PlayerComponent(Component):
-    def __init__(self):
+    def __init__(self, idleAnim : Sprite = None, runAnim : Sprite = None):
         super().__init__()
-        self.controls = {'up' : pygame.K_w, 'down' : pygame.K_s, 'left' : pygame.K_a, 'right' : pygame.K_d}
+        self.useArrowKeys = False # Otherwise WASD
         self.speed = 500
 
-        self.tintEvent = None
+        self._tintEvent = None
 
-        self.idleAnim = AnimatedSprite(
-            [assets.dungeonTileSet["knight_f_idle_anim_f0"], assets.dungeonTileSet["knight_f_idle_anim_f1"],
-             assets.dungeonTileSet["knight_f_idle_anim_f2"], assets.dungeonTileSet["knight_f_idle_anim_f3"]], 5)
-        self.runAnim = AnimatedSprite(
-            [assets.dungeonTileSet["knight_f_run_anim_f0"], assets.dungeonTileSet["knight_f_run_anim_f1"],
-             assets.dungeonTileSet["knight_f_run_anim_f2"], assets.dungeonTileSet["knight_f_run_anim_f3"]], 8)
+        self.idleAnim = idleAnim
+        self.runAnim = runAnim

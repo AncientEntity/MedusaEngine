@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "systems": [
+    {
+      "type": "engine.systems.renderer:RenderingSystem"
+    },
+    {
+      "type": "game.systems.sidescrollingsystem:SideScrollingSystem"
+    },
+    {
+      "type": "game.systems.playersystem:PlayerSystem"
+    },
+    {
+      "type": "engine.systems.physics:PhysicsSystem"
+    },
+    {
+      "type": "game.systems.NPCSystem:NPCSystem"
+    }
+  ],
+  "entities": [
+    {
+      "position": [
+        0,
+        0
+      ],
+      "prefab": "game/prefabs/player.prefab"
+    },
+    {
+      "position": [
+        0,
+        0
+      ],
+      "prefab": "game/prefabs/player.prefab",
+      "name": "Player 2",
+      "components": [
+        {
+          "type": "game.components.playercomponent:PlayerComponent",
+          "properties": {
+            "useArrowKeys": true
+          }
+        }
+      ]
+    }
+  ]
+}

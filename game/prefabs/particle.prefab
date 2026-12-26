@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "name": "PARTICLE",
+  "components": [
+    {
+      "type": "engine.components.rendering.particlecomponent:ParticleEmitterComponent"
+    }
+  ]
+}

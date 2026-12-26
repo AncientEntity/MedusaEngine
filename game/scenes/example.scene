@@ -4,7 +4,7 @@
     "file": "game/art/tiled/testmap1.tmj",
     "tileset": "game.assets:worldTileset",
     "objects": {
-      "SKELETON": "game.prefabs:skeleton"
+      "SKELETON": "game/prefabs/skeleton.prefab"
     }
   },
   "systems": [
@@ -37,7 +37,7 @@
         -60,
         20
       ],
-      "prefab": "game.prefabs:player",
+      "prefab": "game/prefabs/player.prefab",
       "components": [
         {
           "type": "game.components.playercomponent:PlayerComponent"
@@ -49,7 +49,7 @@
         -150,
         40
       ],
-      "prefab": "game.prefabs:particle"
+      "prefab": "game/prefabs/particle.prefab"
     },
     {
       "position": [
@@ -72,7 +72,7 @@
         -165,
         23
       ],
-      "prefab": "game.prefabs:skeleton"
+      "prefab": "game/prefabs/skeleton.prefab"
     }
   ]
 }

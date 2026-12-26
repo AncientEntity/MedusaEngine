@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "name": "Player",
+  "components": [
+    {
+      "type": "engine.components.rendering.spriterenderer:SpriteRenderer",
+      "properties": {
+        "sprite": {
+          "$animation": [
+            "game.assets:dungeonTileSet[knight_f_idle_anim_f0]",
+            "game.assets:dungeonTileSet[knight_f_idle_anim_f1]",
+            "game.assets:dungeonTileSet[knight_f_idle_anim_f2]",
+            "game.assets:dungeonTileSet[knight_f_idle_anim_f3]"
+          ],
+          "fps": 5
+        }
+      }
+    },
+    {
+      "type": "game.components.playercomponent:PlayerComponent",
+      "properties": {
+        "idleAnim": {
+          "$animation": [
+            "game.assets:dungeonTileSet[knight_f_idle_anim_f0]",
+            "game.assets:dungeonTileSet[knight_f_idle_anim_f1]",
+            "game.assets:dungeonTileSet[knight_f_idle_anim_f2]",
+            "game.assets:dungeonTileSet[knight_f_idle_anim_f3]"
+          ],
+          "fps": 5
+        },
+        "runAnim": {
+          "$animation": [
+            "game.assets:dungeonTileSet[knight_f_run_anim_f0]",
+            "game.assets:dungeonTileSet[knight_f_run_anim_f1]",
+            "game.assets:dungeonTileSet[knight_f_run_anim_f2]",
+            "game.assets:dungeonTileSet[knight_f_run_anim_f3]"
+          ],
+          "fps": 8
+        }
+      }
+    },
+    {
+      "type": "engine.components.physicscomponent:PhysicsComponent",
+      "properties": {
+        "gravity": {
+          "$tuple": [
+            0,
+            500
+          ]
+        },
+        "bounds": [
+          10,
+          16
+        ],
+        "offset": {
+          "$tuple": [
+            0,
+            6
+          ]
+        },
+        "collidesWithLayers": [
+          1
+        ],
+        "triggersWithLayers": [
+          0
+        ],
+        "mapToSpriteOnStart": false
+      }
+    }
+  ]
+}

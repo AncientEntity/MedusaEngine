@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "name": "SkeletonEnemy",
+  "components": [
+    {
+      "type": "engine.components.rendering.spriterenderer:SpriteRenderer",
+      "properties": {
+        "sprite": {
+          "$animation": [
+            "game.assets:dungeonTileSet[skelet_idle_anim_f0]",
+            "game.assets:dungeonTileSet[skelet_idle_anim_f1]",
+            "game.assets:dungeonTileSet[skelet_idle_anim_f2]",
+            "game.assets:dungeonTileSet[skelet_idle_anim_f3]"
+          ],
+          "fps": 6
+        }
+      }
+    },
+    {
+      "type": "game.components.npccomponent:NPCComponent",
+      "properties": {
+        "idleAnim": {
+          "$animation": [
+            "game.assets:dungeonTileSet[skelet_idle_anim_f0]",
+            "game.assets:dungeonTileSet[skelet_idle_anim_f1]",
+            "game.assets:dungeonTileSet[skelet_idle_anim_f2]",
+            "game.assets:dungeonTileSet[skelet_idle_anim_f3]"
+          ],
+          "fps": 6
+        },
+        "runAnim": {
+          "$animation": [
+            "game.assets:dungeonTileSet[skelet_run_anim_f0]",
+            "game.assets:dungeonTileSet[skelet_run_anim_f1]",
+            "game.assets:dungeonTileSet[skelet_run_anim_f2]",
+            "game.assets:dungeonTileSet[skelet_run_anim_f3]"
+          ],
+          "fps": 9
+        }
+      }
+    },
+    {
+      "type": "engine.components.physicscomponent:PhysicsComponent",
+      "properties": {
+        "gravity": {
+          "$tuple": [
+            0,
+            250
+          ]
+        },
+        "bounds": [
+          10,
+          16
+        ],
+        "collidesWithLayers": [
+          1,
+          2
+        ],
+        "triggersWithLayers": [
+          0,
+          2
+        ],
+        "mapToSpriteOnStart": false
+      }
+    }
+  ]
+}
