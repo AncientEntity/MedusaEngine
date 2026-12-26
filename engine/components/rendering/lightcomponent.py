@@ -2,6 +2,8 @@ from engine.ecs import Component
 import pygame
 
 class LightComponent(Component):
+    sceneHidden = ("cachedBrightness", "cachedRadius", "cachedColor", "cachedLightSurface", "cachedColorSurface")
+
     def __init__(self, brightness=1, radius=30, color=(0,0,0)):
         super().__init__()
 

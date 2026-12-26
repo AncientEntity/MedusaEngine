@@ -10,6 +10,9 @@ from engine.tools.math import Clamp
 
 
 class TextRenderer(RendererComponent):
+    sceneDefaults = {"text" : "Text", "textSize" : 12, "font" : "Arial"}
+    sceneHidden = ("siblingRectComponent",)
+
     def __init__(self, text : str, textSize : int, font : Font or str):
         super().__init__()
         self._text = None

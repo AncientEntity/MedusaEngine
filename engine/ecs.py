@@ -11,6 +11,11 @@ from engine.tools.platform import IsHeadless
 
 
 class Component:
+    # Only for scene files and the editor. sceneDefaults are values for required constructor arguments, and sceneHidden are
+    # names of properties that shouldn't be shown.
+    sceneDefaults = {}
+    sceneHidden = ("parentEntity",)
+
     def __init__(self):
         self.parentEntity : Entity = None
         self.enabled = True # This only works if the given EntitySystem supports it.
@@ -267,6 +272,8 @@ class NetworkEntity(Entity):
 
 
 class EntitySystem:
+    sceneHidden = ("targetComponents", "game") # See Component
+
     def __init__(self, targetComponents=[]):
         self.targetComponents = targetComponents
         self.game = None

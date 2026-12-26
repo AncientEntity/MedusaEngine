@@ -16,6 +16,8 @@ def CenterToTopLeftPosition(centerPosition, surface : pygame.Surface):
     return [centerPosition[0]-surface.get_width()/2,centerPosition[1]-surface.get_height()/2]
 
 class RenderingSystem(EntitySystem):
+    sceneHidden = ("rawMousePosition", "screenMousePosition", "worldMousePosition")
+
     instance = None
     def __init__(self):
         super().__init__([SpriteRenderer,TilemapRenderer,ParticleEmitterComponent,TextRenderer])

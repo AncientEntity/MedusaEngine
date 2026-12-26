@@ -14,6 +14,8 @@ from engine.systems.renderer import RenderingSystem
 
 
 class UISystem(EntitySystem):
+    sceneHidden = ("rootRect",)
+
     def __init__(self):
         super().__init__([UIComponent, RectTransformComponent])
         self.removeOnHeadless = True

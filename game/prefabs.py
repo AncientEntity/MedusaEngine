@@ -1,6 +1,7 @@
 import random
 
 from engine.components.rendering.particlecomponent import ParticleEmitterComponent, Particle
+from engine.datatypes.assetmanager import assets as assetManager, DefinePrefab
 from engine.datatypes.sprites import AnimatedSprite
 from engine.ecs import Entity
 from engine.engine import Engine
@@ -12,6 +13,16 @@ from game.systems import playersystem
 from game.systems.NPCSystem import NPCComponent
 
 def CreatePlayer(scene):
+    return assetManager.Instantiate("player", scene, position=[0,0])
+
+def CreateSkeleton(scene):
+    return assetManager.Instantiate("skeleton", scene, position=[0,0])
+
+def CreateParticleTestPrefab(scene):
+    return assetManager.Instantiate("particle", scene, position=[0,0])
+
+@DefinePrefab("player")
+def PlayerPrefab(entity, scene):
     physicsComponent = physics.PhysicsComponent()
     physicsComponent.gravity = (0,500)
     physicsComponent.bounds = [10,16]
@@ -25,10 +36,14 @@ def CreatePlayer(scene):
             scene.DeleteEntity(other.parentEntity)
     physicsComponent.onTriggerStart.append(TriggersSomething)
 
-    return scene.CreateEntity(name="Player",position=[0,0],components=[SpriteRenderer(None),playersystem.PlayerComponent(),physicsComponent])
+    playerComponent = playersystem.PlayerComponent()
+    entity.name = "Player"
+    scene.AddComponents([SpriteRenderer(playerComponent.idleAnim),playerComponent,physicsComponent], entity)
+    return entity
 
 
-def CreateSkeleton(scene):
+@DefinePrefab("skeleton")
+def SkeletonPrefab(entity, scene):
     npcComponent = NPCComponent()
 
     npcComponent.idleAnim = AnimatedSprite([assets.dungeonTileSet["skelet_idle_anim_f0"],assets.dungeonTileSet["skelet_idle_anim_f1"],assets.dungeonTileSet["skelet_idle_anim_f2"],assets.dungeonTileSet["skelet_idle_anim_f3"]],6)
@@ -43,7 +58,9 @@ def CreateSkeleton(scene):
 
     npcComponent.behaviourTick = SkeletonBehaviour
 
-    t = scene.CreateEntity("SkeletonEnemy",position=[0,0],components=[SpriteRenderer(npcComponent.idleAnim),npcComponent,physics.PhysicsComponent(gravity=(0,250))])
+    t = entity
+    t.name = "SkeletonEnemy"
+    scene.AddComponents([SpriteRenderer(npcComponent.idleAnim),npcComponent,physics.PhysicsComponent(gravity=(0,250))], t)
     t.GetComponent(PhysicsComponent).collidesWithLayers = [1,2]
     t.GetComponent(PhysicsComponent).triggersWithLayers = [0,2]
     t.GetComponent(PhysicsComponent).physicsLayer = 0
@@ -51,10 +68,13 @@ def CreateSkeleton(scene):
     t.GetComponent(PhysicsComponent).bounds = [10,16]
     return t
 
-def CreateParticleTestPrefab(scene):
+@DefinePrefab("particle")
+def ParticlePrefab(entity, scene):
     particleComponent = ParticleEmitterComponent()
 
 
     particleComponent.sprite.SetColor((random.randint(0,255),random.randint(0,255),random.randint(0,255)))
 
-    return scene.CreateEntity("PARTICLE",[0,0],components=[particleComponent])
+    entity.name = "PARTICLE"
+    scene.AddComponents([particleComponent], entity)
+    return entity

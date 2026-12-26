@@ -9,6 +9,8 @@ import math
 
 
 class PhysicsSystem(EntitySystem):
+    sceneHidden = ("quadtree", "rootQuadSize")
+
     def __init__(self):
         super().__init__([PhysicsComponent])
         self.stepsPerFrame = 2

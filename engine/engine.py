@@ -182,6 +182,9 @@ class Engine:
     # scene is either a scene class, or the path of a scene file made with the editor.
     def LoadScene(self, scene : Type[ecs.Scene] | str):
         self._lastLoadedScene = scene
+        if isinstance(scene, str):
+            from engine.scenes.filescene import SceneFromFile
+            scene = SceneFromFile(scene)
         sceneInstance = scene()
         if(self._queuedScene != None):
             Log("Scene queuing on top of another scene. Before: "+self._queuedScene.name+", now: "+sceneInstance.name,LOG_WARNINGS)

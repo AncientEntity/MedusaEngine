@@ -4,6 +4,8 @@ from engine.datatypes.anchor import Anchor
 from engine.ecs import Component
 
 class RectTransformComponent(Component):
+    sceneHidden = ("parent", "changed", "forceScaling")
+
     def __init__(self, anchor=ALIGN_CENTER, anchorOffset=(0,0), bounds=(0.5,0.5), parent=None, screenSpace=True):
         super().__init__()
         self.bounds = bounds

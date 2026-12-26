@@ -18,6 +18,8 @@ class Particle:
 
 #todo implement particle system :) it will still need to be added to RendererSystem's target components.
 class ParticleEmitterComponent(RendererComponent):
+    sceneHidden = ("particleInitializeFunction",)
+
     def __init__(self):
         global defaultParticle
         super().__init__()

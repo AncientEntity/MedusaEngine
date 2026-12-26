@@ -20,7 +20,7 @@ class LevelScene(Scene):
     def __init__(self, tiledFilePath : str, worldTileset : SpriteSheet, objectMap : dict):
         super().__init__()
         self.systems = [renderer.RenderingSystem()]
-        self.mapJson = tiled.TiledGetRawMapData(tiledFilePath)
+        self.mapJson = tiled.TiledGetRawMapData(tiledFilePath) if tiledFilePath else {"layers" : []}
         self.tileMapLayers : list[Entity] = []
         self.tileMapLayersObjectsByName : dict[Entity] = {}
         self.tileMapLayersByName : dict[TilemapRenderer] = {}

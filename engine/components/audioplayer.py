@@ -4,7 +4,10 @@ from engine.tools.gameclock import GameClock
 import pygame
 
 class AudioPlayer(Component):
+    sceneHidden = ("clip",)
+
     def __init__(self, audioClip : AudioClip, playOnStart=False, volume=1):
+        super().__init__()
         self.clip : AudioClip = None
 
         self.loops = False # If set to True, the AudioSystem will automatically play it again when it finishes.
