@@ -36,7 +36,7 @@ HOLES = [
     Hole("acre", "The Gentle Acre", "Sergeant Crumb",
          ["The golfers are long gone from Thistle Links.",
           "They left the balls. The beetles kept them."],
-         16, [RUNNER, BROOD], [
+         24, [RUNNER, BROOD], [
              "........................................",
              "........................................",
              "..................R.....................",
@@ -60,7 +60,7 @@ HOLES = [
     Hole("duck", "Duck Pond", "Madam Puddle",
          ["Water swallows any ball that rolls in.",
           "A chip shot flies clean over it."],
-         18, [RUNNER, BROOD, SPITTER], [
+         28, [RUNNER, BROOD, SPITTER], [
              "........................................",
              "........................................",
              "........................................",
@@ -84,7 +84,7 @@ HOLES = [
     Hole("bunker", "Bunker Hill", "Colonel Grit",
          ["Sand stops balls dead and slows marching feet.",
           "Colonel Grit has buried himself in it."],
-         20, [RUNNER, BROOD, SPITTER, THUNDER], [
+         30, [RUNNER, BROOD, SPITTER, THUNDER], [
              "..............ss........................",
              "..............ss...........sss..........",
              "......c.......ss..........sssss.........",
@@ -108,7 +108,7 @@ HOLES = [
     Hole("ring", "Mushroom Ring", "The Twins Morel",
          ["Mushrooms kick a ball harder than you can.",
           "Bank a shot, or be banked upon."],
-         20, [RUNNER, BROOD, SPITTER, THUNDER], [
+         30, [RUNNER, BROOD, SPITTER, THUNDER], [
              "........................................",
              "........................................",
              "..........M.....c......c.....M..........",
@@ -132,7 +132,7 @@ HOLES = [
     Hole("slope", "Slipping Dale", "Duchess Lichen",
          ["The arrows mark the slopes. Balls drift downhill.",
           "Let the hill do the work."],
-         22, [RUNNER, BROOD, SPITTER, THUNDER], [
+         32, [RUNNER, BROOD, SPITTER, THUNDER], [
              "........................................",
              "........................................",
              ".......c.......vvvvvvvvvv.......c.......",
@@ -156,7 +156,7 @@ HOLES = [
     Hole("mowing", "Mowing Day", "Queen Vermilion",
          ["Hear that rumble? One machine still runs.",
           "Keep off the middle when the bell rings."],
-         24, [RUNNER, BROOD, SPITTER, THUNDER], [
+         32, [RUNNER, BROOD, SPITTER, THUNDER], [
              "........................................",
              "........................................",
              "......c.....R..............R.....c......",
