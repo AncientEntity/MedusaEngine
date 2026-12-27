@@ -13,6 +13,7 @@ DEFAULTS = {
     "shake": True,
     "fullscreen": False,
     "secondsPerLetter": 0.45,       # Learned from how the player types
+    "secondsToRead": 5.0,           # Learned from how long they take to choose a word
     "bestScore": 0, "bestNight": 0, "won": False,
     "run": None,                    # Run.ToDict() as it was when the current night began
 }

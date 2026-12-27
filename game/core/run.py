@@ -26,6 +26,7 @@ class Run:
         self.guests = []            # Tonight's queue, as indexes into GUESTS
         self.booked = 0             # How many of them are in the appointment book
         self.endless = False
+        self.lateRent = False       # The landlord only lets it slide once
         self.version = 0            # Changes whenever something on screen might need redrawing
         self.streak = 0
         self.ResetNight()
@@ -111,7 +112,7 @@ class Run:
         return self.PackPrice(letter) * (1 if self.Has("caster") else RUSH_MULTIPLIER)
 
     def WordPrice(self, word, kind="plain"):
-        price = 3 + sum(VALUE[c] for c in word)
+        price = 2 + sum(VALUE[c] for c in word)
         if kind == "noble":
             price *= 2
         if self.Has("gilt"):

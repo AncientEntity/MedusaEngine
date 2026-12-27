@@ -11,7 +11,6 @@ from game.core.save import Save
 from game.core.sound import Play
 from game.data.guests import GUESTS, NELL, NELL_LINE
 
-READ_TIME = 4.5         # Seconds to read what a guest says
 KIND_PATIENCE = {"hasty": 0.62, "noble": 1.25, "child": 1.15}
 
 
@@ -25,7 +24,8 @@ class GuestSystem(EntitySystem):
 
     def HandleTime(self, letters):
         """How long this player needs for one guest."""
-        return READ_TIME + letters * Save.Get("secondsPerLetter")
+        read = min(12, max(3.5, Save.Get("secondsToRead")))
+        return read + letters * min(2, max(0.15, Save.Get("secondsPerLetter")))
 
     def Update(self, currentScene):
         if currentScene.paused:
@@ -74,7 +74,7 @@ class GuestSystem(EntitySystem):
         handle = self.HandleTime(len(chosen.true))
         patience = None
         if scene.patienceScale is not None:
-            patience = (6 + handle * (1.2 + 0.9 * len(scene.seats))) * info.pace * scene.patienceScale * KIND_PATIENCE.get(chosen.kind, 1)
+            patience = (5 + handle * (1.0 + 0.85 * len(scene.seats))) * info.pace * scene.patienceScale * KIND_PATIENCE.get(chosen.kind, 1)
             patience *= 1.3 if scene.run.Has("lamp") else 1
         guest = self.Spawn(scene, chosen, empty[0], words, patience)
         if info.smudged:

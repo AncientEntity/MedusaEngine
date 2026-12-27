@@ -18,6 +18,7 @@ MAX_CANDLES = 5
 TRUE_WORDS_PER_CANDLE = 4
 TAB_LIMIT = -30      # The rush caster can be put "on the tab", down to this much debt
 RUSH_MULTIPLIER = 2
+LATE_RENT_FLOAT = 15   # What the landlord leaves in the till, the one time he lets the rent slide
 STREAK_STEP = 0.1    # Extra pay for each clean word in a row
 STREAK_MAX = 5
 
@@ -39,14 +40,14 @@ class Upgrade:
 
 
 UPGRADES = [
-    Upgrade("cat", "Serif the Cat", 24, "Fetches back every sort you drop"),
-    Upgrade("stool", "Third Stool", 28, "3 guests at once, 2 more a night"),
-    Upgrade("tea", "Pot of Tea", 32, "A guest never leaves mid-word"),
-    Upgrade("blanks", "Blank Sorts", 36, "3 a night stand in for any letter"),
-    Upgrade("lamp", "Warm Lamp", 40, "All guests wait 30% longer"),
-    Upgrade("caster", "Better Caster", 40, "Rush casts 5, at the normal price"),
-    Upgrade("pairs", "Paired Type", 48, "Double letters set themselves, free"),
-    Upgrade("gilt", "Gilt Ink", 60, "Every word pays 25% more"),
+    Upgrade("cat", "Serif the Cat", 35, "Fetches back every sort you drop"),
+    Upgrade("stool", "Third Stool", 45, "3 guests at once, 2 more a night"),
+    Upgrade("tea", "Pot of Tea", 50, "A guest never leaves mid-word"),
+    Upgrade("blanks", "Blank Sorts", 55, "3 a night stand in for any letter"),
+    Upgrade("lamp", "Warm Lamp", 60, "All guests wait 30% longer"),
+    Upgrade("caster", "Better Caster", 65, "Rush casts 5, at the normal price"),
+    Upgrade("pairs", "Paired Type", 80, "Of a double letter, one is free"),
+    Upgrade("gilt", "Gilt Ink", 110, "Every word pays 25% more"),
 ]
 
 
@@ -65,25 +66,25 @@ class Night:
 
 
 NIGHTS = [
-    Night("Opening Night", "Read what they say. Type the word that fits.", 5, (1,), {"child": 1}, 15, 1.35),
-    Night("In a Hurry", "Some guests are late for something. Serve them first.", 6, (1, 2), {"hasty": 2, "child": 1}, 30, 1.2,
+    Night("Opening Night", "Read what they say. Type the word that fits.", 5, (1,), {"child": 1}, 20, 1.35),
+    Night("In a Hurry", "Some guests are late for something. Serve them first.", 6, (1, 2), {"hasty": 2, "child": 1}, 50, 1.15,
           note="So you kept the lamps lit. Good.\n\nThe guests take their letters with them, so you must buy more. "
                "RED numbers are what tonight's bookings need. Walk-ins never book.\n\n- Nell"),
-    Night("Things That Knock", "Rattling guests throw your type about. Calm them quickly.", 7, (1, 2), {"polter": 2, "noble": 1}, 45, 1.1,
+    Night("Things That Knock", "Rattling guests throw your type about. Calm them quickly.", 7, (1, 2), {"polter": 2, "noble": 1}, 90, 1.0,
           note="The loud ones knock a sort out of the case every few seconds. They only want to be heard. See to them "
                "first.\n\nI used to talk to the cat about it.\n\n- Nell"),
-    Night("The E Strike", "The foundry men want more pay for the letter E.", 8, (1, 2, 3), {"polter": 1, "noble": 1, "hasty": 1}, 60, 1.05,
+    Night("The E Strike", "The foundry men want more pay for the letter E.", 8, (1, 2, 3), {"polter": 1, "noble": 1, "hasty": 1}, 130, 0.92,
           {"E": 3},
           note="E costs three times as much today. A word that nearly fits still pays, and it may need fewer of them. "
                "The true word pays double, though.\n\n- Nell"),
-    Night("Visiting Nobility", "Guests with crowns and tall hats pay double.", 8, (2, 3), {"noble": 4, "hasty": 1}, 80, 1.0,
+    Night("Visiting Nobility", "Guests with crowns and tall hats pay double.", 8, (2, 3), {"noble": 4, "hasty": 1}, 175, 0.76,
           note="Titles! They pay twice and they wait, but they do love a long word.\n\nI printed for this whole town, you know. "
                "Everyone's last line but one.\n\n- Nell"),
-    Night("The Ink Spill", "Some letters are blotted out. You know the words.", 9, (2, 3), {"polter": 2, "hasty": 2, "noble": 1}, 95, 0.95,
+    Night("The Ink Spill", "Some letters are blotted out. You know the words.", 9, (2, 3), {"polter": 2, "hasty": 2}, 215, 0.7,
           smudged=True,
           note="I knocked a bottle over the order book. That was me. I'm sorry. My hands go through things now.\n\n"
                "Read around the blots.\n\n- Nell"),
-    Night("Last Orders", "Someone you know is at the back of the queue.", 7, (2, 3), {"noble": 1, "polter": 1, "hasty": 1}, 110, 0.95,
+    Night("Last Orders", "Someone you know is at the back of the queue.", 7, (2, 3), {"noble": 1, "polter": 1, "hasty": 1}, 200, 0.7,
           note="I would like to book, please. After the others. It's a long line and it wants every letter there is, "
                "A to Z. The case is marked for it.\n\n- Nell"),
 ]
@@ -97,7 +98,7 @@ def GetNight(number, rng=None):
     rng = rng or random.Random(number)
     base = NIGHTS[rng.randrange(1, 6)]
     extra = number - len(NIGHTS)
-    return Night(base.title, base.blurb, min(9 + extra // 2, 14), (1, 2, 3), base.kinds, 110 + extra * 18,
-                 max(0.6, 0.95 - extra * 0.04), base.priceMultiplier, base.smudged,
+    return Night(base.title, base.blurb, min(9 + extra // 2, 14), (1, 2, 3), base.kinds, round(200 * 1.13 ** extra / 5) * 5,
+                 max(0.35, 0.68 - extra * 0.03), base.priceMultiplier, base.smudged,
                  "The sign stays lit. The queue goes round the corner now.\n\nRent goes up every night. "
                  "See how long you can keep the candles burning.")

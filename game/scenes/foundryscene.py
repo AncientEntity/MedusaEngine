@@ -31,13 +31,14 @@ class FoundryScene(BaseScene):
         self.run = run = Run.current
         self.info = run.NightInfo()
         self.need = run.BookedLetters()
+        self.warned = False     # Has been told they are opening short of letters
         self.AddPanel("Top Bar", (0, 0, W, 20), lambda s: DrawTopBar(s, run, f"Rent after tonight: ${self.info.rent}"),
                       lambda: (run.version, run.money), 40)
         self.AddPanel("Case", CASE, self.DrawCase, lambda: (run.version, self.foundry.hover, Save.Get("layout")), 20)
         self.AddPanel("Note", NOTE, self.DrawNote, order=20)
         self.AddPanel("Book", BOOK, self.DrawBook, lambda: len(run.guests), 20)
         self.AddPanel("Upgrades", SHOP, self.DrawUpgrades, lambda: (run.version, self.foundry.hover), 20)
-        self.AddPanel("Open", OPEN, self.DrawOpen, lambda: self.foundry.hover, 20)
+        self.AddPanel("Open", OPEN, self.DrawOpen, lambda: (self.foundry.hover, self.warned), 20)
 
     def Cells(self):
         return CaseCells(CASE[0], CASE[1] + 6, CELL_W, CELL_H, CASE[2])
@@ -55,6 +56,11 @@ class FoundryScene(BaseScene):
 
     def OpenShop(self):
         from game.scenes.shiftscene import ShiftScene
+        short = [c for c in LETTERS if self.run.stock[c] < self.need[c] and self.run.PackPrice(c) <= self.run.money]
+        if short and not self.warned:
+            self.warned = True
+            Play("denied")
+            return
         Play("click")
         self.GoTo(ShiftScene)
 
@@ -145,4 +151,8 @@ class FoundryScene(BaseScene):
         pygame.draw.rect(surface, RED_DARK, (1, 1, OPEN[2] - 2, OPEN[3] - 2))
         pygame.draw.rect(surface, (226, 88, 64) if hover else RED, (1, 1, OPEN[2] - 2, OPEN[3] - 5))
         x = KeyCap(surface, "ENTER", 12, 8)
-        Text(surface, "OPEN THE SHOP", x + 8, 9, WHITE, "big")
+        if self.warned:
+            Text(surface, "Short of letters marked RED.", x + 8, 5, WHITE)
+            Text(surface, "ENTER again to open anyway.", x + 8, 16, WHITE)
+        else:
+            Text(surface, "OPEN THE SHOP", x + 8, 9, WHITE, "big")

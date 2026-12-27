@@ -15,7 +15,7 @@ def Words(surface, top):
     x = LEFT + 40
     for i, char in enumerate("LATE"):
         Sort(surface, char, x + i * 18, top + 62)
-    Text(surface, "PAYS 2 FOR 1", x + 84, top + 68, RED_DARK, "big")
+    Text(surface, "DOUBLE PAY", x + 84, top + 68, RED_DARK, "big")
     y = _Para(surface, "The TRUE word pays double, but any word on the card is a sale. Each word starts with a different letter, "
                        "so your first key picks it.", top + 92)
     x = KeyCap(surface, "BACKSPACE", LEFT, y)

@@ -195,7 +195,7 @@ class ShiftScene(BaseScene):
         if isTrue or isNell:
             base *= 2
         streak = round(base * run.StreakBonus())
-        tip = round(base * 0.25 * guest.Fraction()) if guest.patience is not None else round(base * 0.1)
+        tip = round(base * 0.2 * guest.Fraction()) if guest.patience is not None else round(base * 0.1)
         if clean:
             run.streak += 1
             run.bestStreak = max(run.bestStreak, run.streak)

@@ -41,6 +41,7 @@ class TypingSystem(EntitySystem):
         self.messageTime = 0
         self.jolt = 0               # Shakes the stick after a wrong key
         self._lastLetterAt = None
+        self._choosing = 0          # Seconds spent choosing the next word
 
     def OnEnable(self, currentScene):
         self.scene = currentScene
@@ -65,6 +66,10 @@ class TypingSystem(EntitySystem):
                 self._FinishCast()
         if not currentScene.open:
             return
+        if self.job or self.caster != CASTER_IDLE or not any(g and g.state == WAITING for g in currentScene.seats):
+            self._choosing = 0
+        else:
+            self._choosing += dt
         for key in Keys.down:
             if key in LETTER_KEYS:
                 self._Letter(LETTER_KEYS[key])
@@ -94,6 +99,8 @@ class TypingSystem(EntitySystem):
                     if word[0] == letter:
                         if not self._InCase(letter):
                             return
+                        if 0.5 < self._choosing < 25 and guest.guest.kind != "nell":
+                            Save.Set("secondsToRead", Save.Get("secondsToRead") * 0.85 + self._choosing * 0.15)
                         self.job = Job(guest, word)
                         self._lastLetterAt = None
                         self._Place()
@@ -127,6 +134,7 @@ class TypingSystem(EntitySystem):
         if run.stock[letter] > 0 or run.blanks > 0:
             return True
         self.wanted = letter
+        self._lastLetterAt = None   # Waiting for the caster is not slow typing
         Play("empty")
         self.jolt = 0.6
         if self.caster == CASTER_BUSY and self.castLetter == letter:
@@ -161,8 +169,9 @@ class TypingSystem(EntitySystem):
     def _LearnSpeed(self):
         now = self.game.frameStartTime
         if self._lastLetterAt is not None:
-            taken = min(2.5, max(0.05, now - self._lastLetterAt))
-            Save.Set("secondsPerLetter", Save.Get("secondsPerLetter") * 0.94 + taken * 0.06)
+            taken = max(0.05, now - self._lastLetterAt)
+            if taken < 4:       # Longer than that and they were doing something else
+                Save.Set("secondsPerLetter", Save.Get("secondsPerLetter") * 0.94 + taken * 0.06)
         self._lastLetterAt = now
 
     def Cancel(self):

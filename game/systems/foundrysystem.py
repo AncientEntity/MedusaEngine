@@ -51,6 +51,7 @@ class FoundrySystem(EntitySystem):
             return False
         run.money -= price
         run.version += 1
+        self.scene.warned = False
         return True
 
     def BuyLetter(self, letter):

@@ -2,7 +2,7 @@
 from game.core.run import Run
 from game.core.sound import Play
 from game.core.topbar import Money
-from game.data.shop import NIGHTS
+from game.data.shop import NIGHTS, LATE_RENT_FLOAT
 from game.scenes.basescene import *
 from game.systems.continuesystem import ContinueSystem
 
@@ -23,6 +23,8 @@ class LedgerScene(BaseScene):
         scrap = (run.hellbox + 1) // 2
         opening = run.money - run.earned - run.tips + run.spentRush
         run.money += scrap - info.rent
+        self.failed = run.money < 0
+        self.late = self.failed and not run.lateRent and run.candles > 1
         run.score += run.earned + run.tips + run.trueTonight * 5 + run.candles * 5
         run.seen += [g for g in run.guests if g not in run.seen]
         self.rows = [("Left in the till", Money(opening), PAPER_INK),
@@ -38,7 +40,11 @@ class LedgerScene(BaseScene):
                       ("Guests who gave up", str(run.missedTonight), RED_DARK if run.missedTonight else GHOST_DARK),
                       ("Wrong keys", str(run.typosTonight), GHOST_DARK),
                       ("Your setting speed", f"{round(60 / (Save.Get('secondsPerLetter') * 5))} words a minute", GHOST_DARK)]
-        self.failed = run.money < 0
+        if self.late:
+            self.failed = False
+            run.lateRent = True
+            run.candles -= 1
+            run.money = LATE_RENT_FLOAT
         self.shown = 0
         self.time = -0.3
         self.AddPanel("Receipt", (190, 10, 262, 342), self.DrawReceipt, lambda: self.shown, 20)
@@ -51,7 +57,7 @@ class LedgerScene(BaseScene):
             if self.shown <= len(self.rows) and self.rows[self.shown - 1]:
                 Play("print")
             if self.shown == len(self.rows) + 1:
-                Play("lose" if self.failed else "stamp")
+                Play("lose" if self.failed else "candleout" if self.late else "stamp")
                 self.effects.Shake(4)
 
     def Next(self):
@@ -95,11 +101,14 @@ class LedgerScene(BaseScene):
                 surface.set_at((x, y + 6), PAPER_DARK)
             y += 18
         if self.shown > len(self.rows):
-            text, color = ("RENT UNPAID", RED) if self.failed else ("RENT PAID", GREEN)
+            text, color = ("RENT UNPAID", RED) if self.failed else ("RENT LATE", RED) if self.late else ("RENT PAID", GREEN)
             stamp = TextSurface(text, color, "big", 2)
             holder = pygame.Surface((stamp.get_width() + 12, stamp.get_height() + 10), pygame.SRCALPHA)
             pygame.draw.rect(holder, color, holder.get_rect(), 2)
             holder.blit(stamp, (6, 7))
             surface.blit(holder, (129 - holder.get_width() // 2, 262))
+            if self.late:
+                Text(surface, f"He empties the till, leaves ${LATE_RENT_FLOAT} and", 129, 236, RED_DARK, align=0.5)
+                Text(surface, "pockets a candle. He won't be so kind again.", 129, 247, RED_DARK, align=0.5)
             x = KeyCap(surface, "ENTER", 96, 308)
             Text(surface, "Continue", x + 6, 311)

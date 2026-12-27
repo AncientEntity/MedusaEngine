@@ -73,6 +73,7 @@ class MenuSystem(EntitySystem):
 
     def _Changed(self):
         self.age += 1
+        self._lastMouse = pygame.mouse.get_pos()    # A resting mouse doesn't pick an item, only a moving one
         self.scene.paused = any(menu.dim for menu in self.menus)
 
     def Update(self, currentScene):

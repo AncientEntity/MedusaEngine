@@ -125,6 +125,7 @@ BIG = {
     "!": "XX XX XX XX XX XX .. .. XX XX",
     "?": ".XXXX. XX..XX XX..XX ....XX ...XX. ..XX.. ..XX.. ...... ..XX.. ..XX..",
     "&": "..XXXX.... .XX..XX... .XX..XX... .XX.XX.... ..XXX..... .XXXX..XXX XX..XX..X. XX...XXX.. XXX...XX.. .XXXXX.XXX",
+    "%": ".XX....X. X..X..X.. X..X.X... .XX.X.... ...X..... ...X.XX.. ..X.X..X. .X..X..X. X....XX.. .........",
     "+": "....... ....... ...X... ...X... ...X... XXXXXXX ...X... ...X... ...X... .......",
     "0": "..XXXX.. .XX..XX. XX....XX XX....XX XX....XX XX....XX XX....XX XX....XX .XX..XX. ..XXXX..",
     "1": "..XX.. XXXX.. ..XX.. ..XX.. ..XX.. ..XX.. ..XX.. ..XX.. ..XX.. XXXXXX",
