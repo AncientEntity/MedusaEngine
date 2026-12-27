@@ -133,7 +133,7 @@ class MenuSystem(EntitySystem):
                 box.height += 24
             if entries[menu.index].hint:
                 box.height += 14
-            box.width = max(box.width, 190)
+            box.width = max(box.width, 190, *(pixelfont.Width(e.hint) + 20 for e in entries))
             box.centerx = menu.x
             Panel(target, box)
             if title:
