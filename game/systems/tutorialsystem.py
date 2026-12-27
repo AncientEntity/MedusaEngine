@@ -50,9 +50,9 @@ class TutorialSystem(EntitySystem):
         self.stepTime += dt
         me = currentScene.commanders[BLUE]
         if self.step < 2:           # Nobody should run dry while learning to putt
-            me.dew = max(me.dew, 20)
+            me.dew = max(me.dew, 24)
         if self.step == 2:
-            me.dew = max(me.dew, 25)
+            me.dew = max(me.dew, 28)
         if self.Done(currentScene):
             self.step += 1
             self.stepTime = 0.0

@@ -8,7 +8,7 @@ from game.course import Roll, STEP, ROLLING, RESTED, SUNK, DROWNED, RUNNER_GLIDE
 from game.holes import RUNNER, BROOD, SPITTER, THUNDER, BALL_ORDER
 from game.systems.soundsystem import SoundSystem
 
-COSTS = {RUNNER: 10, BROOD: 25, SPITTER: 30, THUNDER: 35}
+COSTS = {RUNNER: 12, BROOD: 25, SPITTER: 30, THUNDER: 35}
 BALL_NAMES = {RUNNER: "Runner", BROOD: "Brood", SPITTER: "Spitter", THUNDER: "Thunder"}
 ABOUT = {RUNNER: "Rolls far. Becomes a tee you can play on from.",
          BROOD: "Hatches four beetles where it stops.",
@@ -19,8 +19,8 @@ BROOD_SIZE = 4
 MAX_BEETLES = 36            # Per side
 BLAST_RADIUS = 32
 NEST_HOLE_DAMAGE = 20       # Holing a ball in the enemy nest
-PLUG_TIME = 12              # Seconds a nest stays shut after that
-SINK_REWARD = 15            # Dew for holing a cup
+PLUG_TIME = 18              # Seconds a nest stays shut after that
+SINK_REWARD = 8            # Dew for holing a cup
 MAX_TEES, MAX_SPITTERS = 8, 6
 
 
@@ -155,10 +155,17 @@ class BallSystem(EntitySystem):
                 commander.dew += SINK_REWARD
                 effects.Say(roll.x, roll.y - 30, f"Holed it! +{SINK_REWARD} dew" if mine else "Holed!", assets.GOLD if mine else assets.BAD, 10, 1.6)
             else:
-                effects.Say(roll.x, roll.y - 26, "IN THE NEST!", assets.GOLD if mine else assets.BAD, 20, 1.6)
+                effects.Say(roll.x, roll.y - 58, "IN THE NEST!", assets.GOLD if mine else assets.BAD, 20, 1.6)
                 scene.combat.HurtStructure(scene, component, NEST_HOLE_DAMAGE, commander)
                 roll.pin.shut = PLUG_TIME
                 return
+
+        for nest in scene.nests.values():       # Nothing can be built on top of a nest
+            nx, ny = nest.parentEntity.position
+            distance = math.hypot(roll.x - nx, roll.y - ny)
+            if distance < 30 and kind != THUNDER:
+                side = math.atan2(roll.y - ny, roll.x - nx) if distance > 1 else math.atan2(0, 320 - nx)
+                roll.x, roll.y = nx + math.cos(side) * 30, ny + math.sin(side) * 30
 
         if kind == RUNNER:
             if roll.state == RESTED:

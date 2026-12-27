@@ -80,6 +80,12 @@ class OverlaySystem(EntitySystem):
                 for i in range(steps):
                     angle = i / 40 * math.tau - math.pi / 2
                     pygame.draw.circle(surface, color, (x + math.cos(angle) * 17, y + math.sin(angle) * 17), 1.6)
+        # Capped cups, which no ball can drop into for now
+        for cup in scene.structures.cups:
+            if cup.pin.shut > 0:
+                x, y = self.P(cup.pin.x, cup.pin.y)
+                pygame.draw.ellipse(surface, assets.TEAM_COLORS[cup.owner], (x - 5, y - 3, 11, 6))
+                pygame.draw.ellipse(surface, assets.CREAM, (x - 5, y - 3, 11, 6), 1)
         # Last order
         order = scene.player.order
         if order:
@@ -110,7 +116,7 @@ class OverlaySystem(EntitySystem):
     def DrawActors(self, scene):
         for team, renderer in self.queens.items():
             nest = scene.nests[team]
-            renderer.enabled = nest.health > 0
+            renderer.enabled = nest.health > 0 and nest.pin.shut <= 0
             name = "queen_" + assets.TEAM_NAMES[team]
             frame = int(self.time * (6 if nest.alarm > 0 else 1.6)) % 2
             renderer.sprite = (assets.White if nest.flash > 0 else assets.Frames)(name, 30, 30)[frame]
@@ -140,6 +146,14 @@ class OverlaySystem(EntitySystem):
             if structure.health < structure.maxHealth and structure.kind != "nest":
                 x, y = self.P(*structure.parentEntity.position)
                 self.Bar(surface, x, y - (25 if structure.kind == "spitter" else 18), 15, structure.health / structure.maxHealth, assets.TEAM_COLORS[structure.team])
+        for nest in scene.nests.values():       # The queen pulls a lid over herself after a ball gets in
+            shut = nest.pin.shut
+            if shut > 0 and nest.health > 0:
+                x, y = self.P(*nest.parentEntity.position)
+                pygame.draw.ellipse(surface, assets.INK, (x - 16, y - 9, 33, 21))
+                pygame.draw.ellipse(surface, (164, 120, 80), (x - 15, y - 8, 31, 19))
+                pygame.draw.ellipse(surface, assets.TEAM_COLORS[nest.team], (x - 11, y - 6, 23, 14), 2)
+                assets.DrawText(surface, str(math.ceil(shut)), x + 1, y - 5, assets.CREAM, 10, 0.5)
         for shot in effects.shots:
             t = shot[4] / shot[5]
             for lag in (0, 0.12, 0.24):
@@ -181,7 +195,7 @@ class OverlaySystem(EntitySystem):
         ready = me.dew >= COSTS[me.kind]
         color = assets.CREAM if ready else assets.BAD
         # The line fades out part way, further along for easier handicaps
-        shown = len(path) if scene.tutorial else max(int(len(path) * scene.lineShown), 3)
+        shown = len(path) if scene.tutorial else min(max(int(len(path) * scene.lineShown), 3), len(path))
         march = int(self.time * 14) % 3
         for i in range(march, shown, 3):
             x, y, height = path[i]

@@ -7,7 +7,7 @@ from engine.input import Input
 from engine.systems.renderer import RenderingSystem
 from game import assets
 from game.components.battlecomponents import BeetleComponent
-from game.course import BLUE, HEIGHT
+from game.course import BLUE, WIDTH, HEIGHT
 from game.holes import BALL_ORDER
 from game.systems.ballsystem import COSTS, BALL_NAMES, Glide
 from game.systems.rivalsystem import SendBeetles
@@ -15,7 +15,19 @@ from game.systems.soundsystem import SoundSystem
 
 GRAB = 17               # How close to a tee a swing has to start
 DRAG_MIN, DRAG_MAX = 10, 95
+TOP, BOTTOM = -24, 336  # Where the screen ends, in course coordinates
 KEYS = [pygame.K_1, pygame.K_2, pygame.K_3, pygame.K_4]
+
+
+def FullPull(tee, angle):
+    """How far to drag for a full swing. Near the edge of the screen there is less room, so less is needed."""
+    backX, backY = -math.cos(angle), -math.sin(angle)
+    room = DRAG_MAX
+    if abs(backX) > 0.001:
+        room = min(room, ((WIDTH if backX > 0 else 0) - tee[0]) / backX - 4)
+    if abs(backY) > 0.001:
+        room = min(room, ((BOTTOM if backY > 0 else TOP) - tee[1]) / backY - 4)
+    return max(room, 32)
 
 
 class PlayerSystem(EntitySystem):
@@ -126,7 +138,7 @@ class PlayerSystem(EntitySystem):
             me.pull = 0.0
             return
         self.angle = math.atan2(dy, dx)
-        self.power = min((drag - DRAG_MIN) / (DRAG_MAX - DRAG_MIN), 1)
+        self.power = min((drag - DRAG_MIN) / (FullPull(self.tee, self.angle) - DRAG_MIN), 1)
         me.pull, me.swingAngle, me.tee = self.power, self.angle, self.tee
         ball, self.path = scene.course.Simulate(*self.tee, self.angle, self.power, me.chip, BLUE, Glide(me.kind))
         self.outcome = ball.state

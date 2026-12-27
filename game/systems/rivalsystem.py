@@ -80,7 +80,7 @@ class RivalSystem(EntitySystem):
         home = scene.nests[self.team].parentEntity.position
         tees = self.Tees(scene)
         army, foes = combat.Beetles(self.team), combat.Beetles(foeTeam)
-        open_ = [cup for cup in scene.structures.cups if cup.owner != self.team]
+        open_ = [cup for cup in scene.structures.cups if cup.owner != self.team and cup.pin.shut < 2]
         mine = [cup for cup in scene.structures.cups if cup.owner == self.team]
 
         def Affords(kind):

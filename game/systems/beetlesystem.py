@@ -108,10 +108,17 @@ class BeetleSystem(EntitySystem):
         elif self.Free(course, x, y + dy):
             position[1] = y + dy
         elif not self.Free(course, x, y):       # Pushed in somehow, so climb out
-            tx, ty = course.Reachable(x, y)
-            length = math.hypot(tx - x, ty - y) or 1
-            position[0] += (tx - x) / length
-            position[1] += (ty - y) / length
+            away = [(x - ox, y - oy) for ox, oy, radius, _ in course.obstacles if (x - ox) ** 2 + (y - oy) ** 2 < (radius + 1) ** 2]
+            if away:
+                tx, ty = away[0]
+            else:
+                tx, ty = course.Reachable(x, y)
+                tx, ty = tx - x, ty - y
+            length = math.hypot(tx, ty)
+            if length < 0.1:
+                tx, ty, length = random.uniform(-1, 1), random.uniform(-1, 1), 1
+            position[0] = min(max(x + tx / length, 5), WIDTH - 5)
+            position[1] = min(max(y + ty / length, 5), HEIGHT - 5)
 
     def Free(self, course, x, y):
         if not course.IsWalkable(x, y):
@@ -140,6 +147,9 @@ class BeetleSystem(EntitySystem):
         field = scene.course.Field(rx, ry, beetle.team, scene.clock)
         tile = int(y) // TILE * COLUMNS + int(x) // TILE
         first = field[tile]
+        if first < 0 and scene.course.IsWalkable(gx, gy) and distance > 60:
+            beetle.order = None             # No way there on foot
+            return 0.0, 0.0
         if first < 0:
             return dx / distance, dy / distance
         second = field[first]

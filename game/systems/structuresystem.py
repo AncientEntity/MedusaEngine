@@ -11,6 +11,7 @@ from game.systems.soundsystem import SoundSystem
 NEST_DEW, CUP_DEW = 1.5, 0.35       # Dew per second
 CLAIM_RADIUS = 28
 CLAIM_TIME = 14.0                   # Seconds for one beetle to take a cup alone
+CAP_TIME = 12                       # Seconds a newly taken cup is capped, so it can't be holed straight back
 CLAIM_CROWD = 5                     # More than this many are no quicker
 SPITTER_RANGE, NEST_RANGE = 58, 48
 SPITTER_RELOAD, NEST_RELOAD = 0.95, 0.42
@@ -40,6 +41,7 @@ class StructureSystem(EntitySystem):
             self.Earn(currentScene, dt)
         for cup in self.cups:
             self.Claim(currentScene, cup, dt)
+            cup.pin.shut = max(cup.pin.shut - dt, 0)
             renderer = cup.parentEntity.GetComponent(SpriteRenderer)
             renderer.sprite = assets.Frames("flag_" + assets.TEAM_NAMES[cup.owner], 22, 32)[int(self.wave * 6 + cup.pin.x) % 4]
         for structure in self.all[:]:
@@ -83,6 +85,7 @@ class StructureSystem(EntitySystem):
         cup.owner = cup.pin.owner = team
         cup.progress = 0.0
         cup.claimant = NONE
+        cup.pin.shut = CAP_TIME
         scene.Mow(cup.pin.x, cup.pin.y, 15, team)
         scene.effects.Ring(cup.pin.x, cup.pin.y, 4, 26, assets.TEAM_COLORS[team], 0.5)
         if not holed:

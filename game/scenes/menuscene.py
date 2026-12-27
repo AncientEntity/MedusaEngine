@@ -105,7 +105,7 @@ class MenuSystem(EntitySystem):
         else:
             group.Label("Every shot is an order", 0, -136, ink, 20, shadow=False)
             Row(assets.Frames("beetle_blue", 17, 17)[14], -102, "Beetles", "Right-click sends them all. Left-drag on open ground, or click, to pick some.", "They fight whatever they meet, and run twice as fast on your mown grass.")
-            Row(assets.Frames("flag_blue", 22, 32)[0], -58, "Cups", "Each cup brews dew and is a place to swing from.", "Hole a ball to claim it at once, or stand beetles beside it.")
+            Row(assets.Frames("flag_blue", 22, 32)[0], -58, "Cups", "Each cup brews dew and is a place to swing from.", "Hole a ball to claim it at once, or stand beetles beside it. New ones are capped a while.")
             Row(assets.Image("tee_blue"), -14, "Tees", "Runner balls leave one where they stop. Beetles and balls can knock them down.", "Rolling over the rival's grass makes it yours.")
             Row(assets.Frames("queen_red", 30, 30)[0], 30, "Win", "Break the rival nest. A holed ball takes a fifth of its health, then it shuts a while.", "Storm it with beetles too: a crowd standing in front stops balls.")
             Row(assets.Text("\u2605", (214, 140, 30), 20, None), 74, "Stars", "Win, stay within par, and keep your nest above 60%.", "After five minutes everyone earns double dew.")

@@ -24,6 +24,7 @@ class HudSystem(EntitySystem):
         super().__init__()
         self.removeOnHeadless = True
         self.shownDew = 0.0
+        self.dimmed = {}
         self.shownHealth = {BLUE: 100.0, RED: 100.0}
 
     def OnEnable(self, currentScene : Scene):
@@ -94,7 +95,8 @@ class HudSystem(EntitySystem):
             surface.blit(icon, (card.x + 4, card.y + 5))
             if not afford:          # Fills up as you save
                 part = me.dew / COSTS[kind]
-                surface.fill((60, 56, 76), (card.x + 4, card.y + 5, 20, round(20 * (1 - part))), special_flags=pygame.BLEND_RGB_SUB)
+                hidden = round(20 * (1 - part))
+                surface.blit(self.Dim(i), (card.x + 4, card.y + 5), (0, 0, 20, hidden))
             assets.DrawText(surface, BALL_NAMES[kind], card.x + 27, card.y + 6, assets.CREAM if afford else assets.GREY)
             assets.DrawText(surface, str(COSTS[kind]), card.x + 27, card.y + 17, assets.DEW if afford else assets.BAD)
             assets.DrawText(surface, f"key {i + 1}", card.x + 27, card.y + 28, assets.GREY)
@@ -124,6 +126,13 @@ class HudSystem(EntitySystem):
             assets.DrawText(surface, f"{len(mine)}/{MAX_BEETLES}" if not chosen else f"{chosen} picked", x + 20, 7, assets.CREAM)
             assets.DrawText(surface, "Right-click: send", x + 2, 20, assets.GREY)
             assets.DrawText(surface, "Space: pick all", x + 2, 32, assets.GREY)
+
+    def Dim(self, index):
+        if index not in self.dimmed:
+            icon = assets.Frames("icons", 20, 20)[index].copy()
+            icon.fill((90, 90, 105), special_flags=pygame.BLEND_RGB_MULT)
+            self.dimmed[index] = icon
+        return self.dimmed[index]
 
     def Wrap(self, surface, text, x, y, width):
         line = ""
