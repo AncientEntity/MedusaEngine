@@ -95,7 +95,7 @@ OPPONENTS = [
         defeat="BRAVA... SUCH PHRASING! I GIVE YOU MY LULLABY. IT IS, SADLY, QUIET.",
         victory="ENCORE! ENCORE! OH, SHE IS ASLEEP. RUDE."),
     Opponent(
-        "clock", "YOUR ALARM CLOCK", "1A", "bedroom", "alarm", hp=350, damage=10, color=(255, 110, 100),
+        "clock", "YOUR ALARM CLOCK", "1A", "bedroom", "alarm", hp=320, damage=9, color=(255, 110, 100),
         guard=((1, 1, 1), (1, 2, 2)),
         blurb="SILENCE AT LAST. AND THEN, 7:00.", noise="BEEPING, 144 BPM",
         phrases=(
