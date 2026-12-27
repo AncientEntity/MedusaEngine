@@ -738,9 +738,6 @@ def Lettering(text, height, face, shade, deep):
 
 def Signs():
     Save(Lettering("& SONS", 84, LAMP, (178, 92, 58), DARKRED), "logo")
-    Save(Lettering("GRUBB", 40, BONE, (150, 112, 92), UMBER), "sign_grubb")
-    Save(Lettering("& SONS", 40, LAMP, (178, 92, 58), DARKRED), "sign_sons")
-    Save(Lettering("& SON", 40, LAMP, (178, 92, 58), DARKRED), "sign_son")
 
 
 # ---------------------------------------------------------------- full screen pictures
