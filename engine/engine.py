@@ -218,7 +218,7 @@ class Engine:
         pygame.display.set_caption(
             f"{self.gameName}{'' if not IsDebug() else f' (Debug Environment, Platform: {currentPlatform})'}")
         if (self._game.icon == None):
-            self._game.icon = pygame.image.load("engine/art/logo-dark.png")
+            self._game.icon = pygame.image.load("engine/art/logo-icon.ico")
         pygame.display.set_icon(self._game.icon)
         Log(f"Display Created: {pygame.display.Info()}", LOG_INFO)
 
