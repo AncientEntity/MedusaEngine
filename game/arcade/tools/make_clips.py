@@ -29,6 +29,7 @@ SCRIPTS = {
     "keeptime": dict(start=1000, crop=(340, 90, 780, 433), keys=[(90, 378, 306), (270, "1", 5)]
                      + [(290 + i * 24, 192 + 56 * c + 28, 84 + 56 * r + 28) for i, (c, r) in enumerate(
                          [(4, 3), (6, 5), (8, 3), (10, 5), (12, 3), (5, 6), (7, 2), (9, 6), (11, 2)])] + [(560, "return", 5)]),
+    "tinyfactory": dict(start=240, crop=(20, 212, 486, 270), keys=[]),   # The factory behind the title screen
 }
 
 

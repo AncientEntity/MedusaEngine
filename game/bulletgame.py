@@ -7,7 +7,7 @@ from game.arcade.settings import SCALE, VIEW_H, VIEW_W
 
 
 class BulletGame(Game):
-    """The arcade. The five games are in their own folders, each with its own bulletgame.py. See game/arcade/launcher.py."""
+    """The arcade. The games are in their own folders, each with its own bulletgame.py. See game/arcade/launcher.py."""
     def __init__(self):
         super().__init__()
         self.name = "Medusa Arcade"

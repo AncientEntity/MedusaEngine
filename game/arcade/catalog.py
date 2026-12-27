@@ -40,6 +40,11 @@ def _KeepTime():
     return BulletGame
 
 
+def _TinyFactory():
+    from game.tinyfactory.bulletgame import BulletGame
+    return BulletGame
+
+
 class Entry:
     def __init__(self, key, load, title, genres, pitch, color):
         self.key = key         # Folder in game/, and the name of its clip in game/arcade/art
@@ -58,6 +63,7 @@ CATALOG = [
     Entry("deadheat", _DeadHeat, "Dead Heat", "Racing + Detective", "Every alibi is a lap time. Break it.", (238, 88, 84)),
     Entry("leadthemhome", _LeadThemHome, "Lead Them Home", "Lighthouse + Horror", "Ships follow your light. So does everything else.", (228, 214, 166)),
     Entry("keeptime", _KeepTime, "Keep Time", "Music + Tower Defense", "Your melody is your defence. Write it well.", (236, 122, 180)),
+    Entry("tinyfactory", _TinyFactory, "Tiny Factory", "Factory + Survival", "Lay belts and fill orders before a generator jams.", (92, 150, 240)),
 ]
 
 ROOM_W = max(VIEW_W, MARGIN * 2 + CABINET_W + SPACING * (len(CATALOG) - 1))
