@@ -116,7 +116,7 @@ def Sounds():
     t = Time(0.42)
     def Thump(at, power):
         s = np.clip(t - at, 0, None)
-        return power * np.sin(2 * np.pi * 48 * s + 5 * (1 - np.exp(-s * 30))) * np.exp(-s * 24) * (t >= at)
+        return power * np.tanh(2.2 * np.sin(2 * np.pi * 60 * s + 6 * (1 - np.exp(-s * 30)))) * np.exp(-s * 24) * (t >= at)
     Save("heart", Fade(Thump(0, 1) + Thump(0.17, 0.7), 0.002, 0.05), 0.85)
 
     t = Time(2.0)
@@ -174,6 +174,12 @@ class Loop:
             tail /= np.sqrt((tail ** 2).sum())
             out[:, side] += np.fft.irfft(np.fft.rfft(self.send[:, side]) * np.fft.rfft(tail, self.n), self.n)
         return out
+
+
+def Drone(note, t, seconds):
+    """Whole cycles in the loop, so that it joins up, and enough overtones to be heard on small speakers"""
+    f = round(Hz(note) * seconds) / seconds
+    return sum(a * np.sin(2 * np.pi * f * (m + 1) * t + m * np.sin(2 * np.pi * (m + 1) * t / seconds * 2)) for m, a in enumerate((1, 0.6, 0.35, 0.16)))
 
 
 def MusicBox(note, seconds=1.8, detune=0.0):
@@ -260,9 +266,8 @@ def Downstairs():
     loop = Loop(44)
     t = Time(44)
     swell = 0.6 + 0.4 * np.sin(2 * np.pi * t / 22)
-    for note, v in ((26, 0.3), (38, 0.16), (45, 0.07)):  # Whole cycles, so that it joins up
-        f = round(Hz(note) * 44) / 44
-        loop.Add(0, (np.sin(2 * np.pi * f * t) + 0.3 * np.sin(4 * np.pi * f * t)) * swell, v, 0, 0.1)
+    for note, v in ((38, 0.09), (45, 0.045)):
+        loop.Add(0, Drone(note, t, 44) * swell, v, 0, 0.2)
     for i in range(44):
         tick = Band(Noise(0.05), 1400 if i % 2 else 1000, 4000) * np.exp(-Time(0.05) * 120)
         loop.Add(i, Fade(tick, 0.001), 0.045, 0.6, 0.5)
@@ -278,9 +283,8 @@ def Downstairs():
 def Upstairs():
     loop = Loop(40)
     t = Time(40)
-    for note, v in ((29, 0.26), (41, 0.12), (47, 0.05)):
-        f = round(Hz(note) * 40) / 40
-        loop.Add(0, np.sin(2 * np.pi * f * t) * (0.6 + 0.4 * np.cos(2 * np.pi * t / 20)), v, 0, 0.1)
+    for note, v in ((41, 0.075), (47, 0.03)):
+        loop.Add(0, Drone(note, t, 40) * (0.6 + 0.4 * np.cos(2 * np.pi * t / 20)), v, 0, 0.1)
     # The tune again, half remembered, on a music box that is running down
     clock = 0.5
     for i, (b, note) in enumerate(TUNE[:19]):
@@ -290,8 +294,8 @@ def Upstairs():
     for at, note in ((4, 65), (4, 66), (14, 63), (14, 64), (24, 65), (24, 71), (33, 62), (33, 63)):
         loop.Add(at, Bow(note, 6), 0.045, -0.3 if note % 2 else 0.4, 1.0)
     for at in (9, 21, 34):
-        loop.Add(at, Piano(29, 5), 0.42, 0, 0.8)
-        loop.Add(at + 0.4, Piano(30, 5), 0.2, 0, 0.8)
+        loop.Add(at, Piano(41, 5), 0.3, 0, 0.8)
+        loop.Add(at + 0.4, Piano(42, 5), 0.16, 0, 0.8)
     Save("music_up", loop.Finish(4.5, 2600), 0.55)
 
 
@@ -301,9 +305,8 @@ def Attic():
     wind = np.fft.irfft(np.fft.rfft(rng.standard_normal(loop.n)) * np.exp(-((np.fft.rfftfreq(loop.n, 1 / RATE) - 420) / 190) ** 2), loop.n)
     wind = wind / wind.std() * (0.5 + 0.35 * np.sin(2 * np.pi * t * 3 / 40) + 0.15 * np.sin(2 * np.pi * t * 7 / 40))
     loop.Add(0, wind, 0.05, -0.3, 0.3)
-    for note, v in ((24, 0.32), (31, 0.12), (37, 0.07)):
-        f = round(Hz(note) * 40) / 40
-        loop.Add(0, np.sin(2 * np.pi * f * t + 2 * np.sin(2 * np.pi * t / 10)), v, 0, 0.1)
+    for note, v in ((36, 0.08), (43, 0.045), (49, 0.022)):
+        loop.Add(0, Drone(note, t, 40) * (0.65 + 0.35 * np.sin(2 * np.pi * t / 20 + note)), v, 0, 0.2)
     for bar in range(8):
         at = bar * 5
         for k in range(3):

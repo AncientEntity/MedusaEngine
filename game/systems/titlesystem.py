@@ -35,6 +35,7 @@ class TitleSystem(EntitySystem):
         self.row = 0
         self.column = 0
         self.lastMouse = None
+        self.justOpened = False
 
     def OnEnable(self, currentScene):
         self.scene = currentScene
@@ -67,6 +68,7 @@ class TitleSystem(EntitySystem):
 
     def Jobs(self):
         self.page = "jobs"
+        self.justOpened = True      # The key or click that opened this must not also pick a room
         session.menuPage = "main"
         self.scene.GetSystemByClass(MenuSystem).Close(self.scene)
 
@@ -111,6 +113,9 @@ class TitleSystem(EntitySystem):
     def Update(self, currentScene):
         self.time += self.game.deltaTime
         if self.page != "jobs" or currentScene.GetSystemByClass(CurtainSystem).closing:
+            return
+        if self.justOpened:
+            self.justOpened = False
             return
         menus = currentScene.GetSystemByClass(MenuSystem)
         self.row = (self.row + AnyKey(pygame.K_DOWN, pygame.K_s) - AnyKey(pygame.K_UP, pygame.K_w)) % ROOMS_PER_FLOOR

@@ -29,6 +29,7 @@ FACING = {UP: "up", DOWN: "down", LEFT: "left", RIGHT: "right"}
 VECTOR = {UP: (0, -1), DOWN: (0, 1), LEFT: (-1, 0), RIGHT: (1, 0)}
 LABELS = {"armchair": "Armchair", "crate": "Tea chest", "drawers": "Drawers", "trunk": "Trunk", "gramophone": "Gramophone"}
 HOLD_DELAY = 0.24       # Before a held key starts repeating, so that a tap is always one step
+HOLD_FACE = 0.45        # Time to see what happened before the face
 OFFERS_SKIP = 3         # Tries before the skip is pointed out
 
 
@@ -78,7 +79,9 @@ class RoomSystem(EntitySystem):
         self.stampsShown = 0
         self.earned = []
         self.lostName = ""
+        self.lostHow = ""
         self.doorWasOpen = False
+        self.justResumed = False
 
     # ------------------------------------------------------------ setting up
     def OnEnable(self, currentScene):
@@ -244,6 +247,8 @@ class RoomSystem(EntitySystem):
             self.Note("done")
         self.doorWasOpen = self.open
         if status == CAUGHT:
+            index = events[-1][1]
+            self.lostHow = "It walked right into him." if following[2][index][0] == following[0] else "It reached out from beside the noise, and there he was."
             self.Caught()
 
     def Bump(self, action, actor):
@@ -260,8 +265,9 @@ class RoomSystem(EntitySystem):
             self.Say(f"{self.name} would rather not.")
 
     def Word(self, text, cell, colour):
+        self.words = [w for w in self.words if w[3] < 0.02]     # Only what happened this turn, one above the other
         x, y = self.Pixel(cell)
-        self.words.append([text, x, y - 26, 0.0, colour])
+        self.words.append([text, x, y - 26 - 11 * len(self.words), 0.0, colour])
 
     def Show(self, event):
         stage = self.scene.GetSystemByClass(StageSystem)
@@ -366,6 +372,7 @@ class RoomSystem(EntitySystem):
         if not session.settings["gentle"]:
             run.lost.append(run.sons.pop(0))
             session.SaveRun()
+        Play("grope")
         Play("caught", 1.0 if session.settings["frights"] else 0.35)
 
     def Leave(self):
@@ -417,6 +424,7 @@ class RoomSystem(EntitySystem):
 
     def Resume(self):
         self.paused = False
+        self.justResumed = True     # The key that closed the menu is not also a move
         self.scene.GetSystemByClass(MenuSystem).Close(self.scene)
 
     def OpenPause(self):
@@ -456,11 +464,14 @@ class RoomSystem(EntitySystem):
         self.PlaceLights(currentScene)
         if self.paused:
             return
+        if self.justResumed:
+            self.justResumed = False
+            return
         self.clock += step
         self.captionTime += step
         for ripple in self.ripples:
             ripple[1] += step
-        self.ripples = [r for r in self.ripples if r[1] < 0.8]
+        self.ripples = [r for r in self.ripples if r[1] < 0.8][-3:]
         for word in self.words:
             word[3] += step
         self.words = [w for w in self.words if w[3] < 0.9]
@@ -477,7 +488,7 @@ class RoomSystem(EntitySystem):
             self.ReadKeys(step)
         elif self.phase == "caught":
             Danger(0)
-            if self.clock > (1.5 if session.settings["frights"] else 0.7):
+            if self.clock > (1.7 if session.settings["frights"] else 0.7):
                 self.phase = "lost"
                 self.clock = 0
         elif self.phase == "lost":
@@ -546,7 +557,7 @@ class RoomSystem(EntitySystem):
             return
         if self.queue:
             self.Act(self.queue.pop(0))
-        elif self.held and self.heldTime > HOLD_DELAY:
+        elif self.held and self.heldTime > HOLD_DELAY and self.level.Step(self.state, self.held)[1] != BUMP:
             self.Act(self.held)
 
     def Heartbeat(self, step):
@@ -691,7 +702,7 @@ class RoomSystem(EntitySystem):
         pixelfont.Draw(target, "STEPS", 10, 169, faint)
         pixelfont.Draw(target, f"{self.steps}", 46, 169, ink)
         pixelfont.Draw(target, f"prompt {self.Prompt()}", 114, 169, faint, 1, "right")
-        pixelfont.Draw(target, "IN THE HOUSE", 10, 183, faint)
+        pixelfont.Draw(target, "INSIDE", 10, 183, faint)
         pixelfont.Draw(target, SONS[run.sons[0]] if run.sons and self.phase not in ("caught", "lost") else "...", 114, 183, ink, 1, "right")
         crew = [*sorted(run.sons + [s for s in run.lost if (s >= 5) == run.nephews])]
         for slot, son in enumerate(crew[:5]):
@@ -727,7 +738,7 @@ class RoomSystem(EntitySystem):
         y = round(74 - 40 * (1 - t) ** 2)
         art.Panel(target, (195, y, 216, 142))
         pixelfont.Draw(target, "ROOM CLEARED", 303, y + 9, art.LAMP, 2, "center", art.INK)
-        details = (f"{self.steps} steps, {self.Prompt()} or fewer", "No tea and no asking Dad", "Nobody was lost")
+        details = (f"{self.steps} steps, {self.Prompt()} or fewer", "No tea, no asking Dad", "Nobody was lost")
         for index, (stamp, detail) in enumerate(zip(STAMPS, details)):
             row = y + 38 + index * 21
             got = index < self.stampsShown and self.earned[index]
@@ -742,10 +753,10 @@ class RoomSystem(EntitySystem):
             pixelfont.Draw(target, "ENTER to go on", 303, y + 124, art.LAMP, 1, "center")
 
     def DrawOverlay(self, target, stage):
-        if self.phase == "caught" and self.clock > 0.28:
+        if self.phase == "caught" and self.clock > HOLD_FACE:
             target.fill(art.INK)
             if session.settings["frights"]:
-                t = min(1, (self.clock - 0.28) / 1.1)
+                t = min(1, (self.clock - HOLD_FACE) / 1.1)
                 size = int(190 + 250 * t ** 0.5)
                 face = pygame.transform.scale(art.Get("face"), (size, size))
                 jitter = 5 if session.settings["shake"] else 0
@@ -767,8 +778,9 @@ class RoomSystem(EntitySystem):
             else:
                 lines = (f"{self.lostName} did not come out.", "Dad looked round, and there was nobody left to send.")
             pixelfont.Draw(target, lines[0], 240, 176, art.BONE, 2, "center")
+            pixelfont.Draw(target, self.lostHow, 240, 200, art.MAUVE, 1, "center")
             if self.clock > 0.5:
-                pixelfont.Draw(target, lines[1], 240, 206, art.MAUVE, 1, "center")
+                pixelfont.Draw(target, lines[1], 240, 218, art.BONE, 1, "center")
                 if int(self.clock * 2.5) % 3:
                     pixelfont.Draw(target, "ENTER", 240, 246, art.LAMP, 1, "center")
                 if self.tries >= OFFERS_SKIP and run.sons:

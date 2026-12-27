@@ -7,7 +7,7 @@ from game.core import art
 
 TILE = 24
 TOPS = {"down": ((38, 28, 46), (64, 48, 66)), "up": ((34, 28, 52), (62, 52, 80)), "attic": ((32, 29, 42), (60, 56, 68))}
-DECOR = {"down": ("portrait", "window", "sconce", "shelf", "portrait"), "up": ("window", "portrait", "sconce", "scratch"), "attic": ("scratch", "window", "scratch")}
+DECOR = {"down": ("portrait", "window", "sconce", "shelf", "portrait"), "up": ("window", "portrait", "sconce", "scratch"), "attic": ("scratch", "window", "sconce")}
 
 
 def Build(level, theme, seed):

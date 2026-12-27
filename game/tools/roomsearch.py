@@ -103,7 +103,7 @@ PLANS = {
                       "#..........#",
                       "#.#.!..!.#.#",
                       "#..........#",
-                      "######D#####"], place="PTTwwcxxo", walls=1, length=(40, 95), chime=10),
+                      "######D#####"], place="PTTwwcxxo", walls=1, length=(48, 95), chime=10, limit=500000),
 }
 
 
@@ -150,7 +150,7 @@ def Rate(rows, plan):
         careless, _ = Solve(level, 60000, ignoreTenants=True)
         if not careless or len(careless) < plan["length"][0] * 0.6 or Replay(level, careless)[0] != "caught":
             return None
-    path, states = Solve(level, 250000)
+    path, states = Solve(level, plan.get("limit", 250000))
     if not path or not plan["length"][0] <= len(path) <= plan["length"][1]:
         return None
     _, trace = Replay(level, path)
