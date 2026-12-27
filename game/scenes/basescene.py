@@ -8,6 +8,7 @@ from game.systems.effects import EffectsSystem
 from game.systems.menusystem import MenuSystem
 from game.systems.rendering import CanvasComponent, CanvasRenderingSystem
 from game.systems.transition import TransitionSystem
+from game.windowmode import ApplySaved
 
 
 class BaseScene(Scene):
@@ -21,6 +22,7 @@ class BaseScene(Scene):
         self.systems = [ConductorSystem(track, restart), *systems, MenuSystem(), self.effects, self.transition, self.renderer]
 
     def Init(self):
+        ApplySaved(self.game)
         # Sprites need the display and the renderer keeps its size from the last scene, so nothing earlier than this.
         pygame.mixer.set_num_channels(24)
         assets.PreloadSfx()

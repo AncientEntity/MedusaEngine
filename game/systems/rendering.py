@@ -65,10 +65,3 @@ def ToView(position):
     """World position (0, 0 in the middle) to a pixel in the view."""
     camera = RenderingSystem.instance.cameraPosition
     return position[0] - camera[0] + VIEW_W / 2, position[1] - camera[1] + VIEW_H / 2
-
-
-def SetFullscreen(engine, enabled):
-    game = engine._game
-    flags = pygame.FULLSCREEN if enabled else pygame.RESIZABLE
-    engine.display = pygame.display.set_mode((0, 0) if enabled else game.windowSize, flags, vsync=1 if game.vsync else 0)
-    RenderingSystem.instance.InitializeScreenData()

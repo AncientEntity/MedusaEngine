@@ -8,7 +8,8 @@ from game import controls, pixelfont
 from game.assets import Sfx
 from game.rhythm import conductor
 from game.save import save
-from game.systems.rendering import CanvasComponent, SetFullscreen
+from game.systems.rendering import CanvasComponent
+from game.windowmode import SetFullscreen, Settling
 
 CREAM, DIM, GOLD, INK = (250, 246, 236), (168, 156, 190), (255, 214, 96), (27, 18, 38)
 DIFFICULTIES = ("LIGHT SLEEPER", "TIRED", "INSOMNIAC")
@@ -74,7 +75,7 @@ class MenuSystem(EntitySystem):
 
     def Update(self, currentScene: Scene):
         mouse = RenderingSystem.instance.mouse
-        moved = self.lastMouse is not None and mouse != self.lastMouse
+        moved = self.lastMouse is not None and mouse != self.lastMouse and not Settling()
         self.lastMouse = mouse
         down = Input.MouseButtonPressed(0)
         clicked = down and not self.mouseWasDown
