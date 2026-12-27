@@ -23,7 +23,6 @@ from pathlib import Path
 # do not rename
 async def custom_site():
     import embed
-    platform.document.body.style.background = "#121212"
 
     platform.window.transfer.hidden = true
     platform.window.canvas.style.visibility = "visible"
@@ -63,7 +62,8 @@ async def custom_site():
     # before a gesture is recorded ( touch or click )
 
     # test/wait user media interaction
-    if not platform.window.MM.UME:
+    # start_clicked is set by the page as soon as it's clicked, MM.UME can take 2 more seconds to notice
+    if not platform.window.MM.UME and not platform.window.start_clicked:
 
         # now that apk is mounted we have access to font cache
         # but we need to fill __file__ that is not yet set
@@ -71,11 +71,16 @@ async def custom_site():
 
         # now make a prompt
         msg  = "Click to start"
-        platform.window.infobox.innerText = msg
+        platform.window.show_start_prompt(msg)
         print("\n"*4, f"    * Waiting for media user engagement. {msg} *" , "\n"*4)
 
-        while not platform.window.MM.UME:
-            await asyncio.sleep(.1)
+        while not platform.window.MM.UME and not platform.window.start_clicked:
+            await asyncio.sleep(.05)
+
+        # the page already did this if it was clicked, but a key press can get here too
+        platform.window.hide_start_prompt()
+        await asyncio.sleep(.05) # let the browser draw it before the game starts loading
+    platform.window.MM.UME = True
 
     # start async top level machinery if not started and add a console in any case if requested.
     await TopLevel_async_handler.start_toplevel(platform.shell, console=window.python.config.debug)
@@ -97,6 +102,7 @@ async def custom_site():
     platform.window.config.gui_divider = 1
     platform.window.window_resize()
     platform.window.document.getElementById("splash").remove()
+    platform.document.body.style.background = "#121212"
     print("medusaweb.tmpl: done")
 
     shell.interactive()
@@ -177,6 +183,27 @@ function show_infobox() {
     //infobox.style.top = top + "px";
 }
 
+// "Click to start" prompt. The icon stands still while waiting for the player, and spins again once clicked
+var start_clicked = false
+
+function show_start_prompt(text) {
+    infobox.innerText = text
+    splash.classList.add("waiting")
+}
+
+function hide_start_prompt() {
+    const splash = document.getElementById("splash")
+    if (splash && splash.classList.contains("waiting")) {
+        splash.classList.remove("waiting")
+        infobox.innerText = "Starting..."
+    }
+}
+
+window.addEventListener("click", () => {
+    start_clicked = true
+    hide_start_prompt()
+}, true)
+
 </script>
 
     <title>{{cookiecutter.title}}</title>
@@ -188,30 +215,21 @@ function show_infobox() {
     <meta name="apple-mobile-web-app-capable" content="yes"/>
 
 
-    <link rel="icon" type="image/png" href="favicon.png" sizes="16x16">
+    <!-- engine/art/logo-icon.png, embedded as pygbag only copies favicon.png next to the page -->
+    <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACeElEQVR4nLWXz0tVQRTHZx6Xlor4JBAEF4pGhYpgRps27QQFFy4ihBCe0F+QuJT6CwQvSCDRwoWg0K6NG/MHij8qUnIhiIFYRC5d+OTM61zOPZ4z8+ZpX5B7nfvefL7nx8zcZ00NKjbeL0vjv35/s7Fz2VrgbwbnxGcTS6PRJhJzSwK4lJ2QoUR7QCfCSegYAlFnpytmYXEnNzY81G2a7j4p+4zYatLMYaCBDw/d9ePzL2Ymna4AO2bddeFgLPfZ8dKrXCDeDBQ9NUaoT01Pt40xFSDVSH/JzK+lZW4iCcEhegl8+P0iu9/4vPfv2meM2c6A1ZhIfNFwOIVqejlaAb+bS1UjVIWbwH+uX5rOyQ4HQyA3EpLlA9jpGhygms4//cj9z6OfX0uvNWIScijBOUhSKPViCYos+lrhGK1kim9UCQWHVC08JORBOay06fAMQPQcfrbcI6z/uFJAlnIlkOCSHPzBewdFMDdEIVI5gstQUwb6+kJ/RgQBwVKlJvZPNt0fSDTAo29+FO1TFYK9y7Dt3h21BH9Xj9y1/nGrOM6jp/NwOCgXGjQjnG6++re9/nMNiPf4LEZWWoZQM0n7UwfZ/eHbBtEYijczfLerpdfsHm9ln4FlmGgvHJLAGJrwRSstYyq6HVv+ZTShZQH6A8rkA1M430eiz4JaXkwkOE+/ehaM9Jfc7kXrzSf3Nanv5AQT4lkgyb29TKVqKUIvJ/TwArCmgm8SXyZ84GrhILEJpRcJUN2zdnFn5KnGhuNw6AHehFZyxU1Ihwma4VAqakCCqwbQBN7zfULqaDom7StRP0x8gkm1umpR+lSI+fD/UHQGQLf58/wKYWCQ3ziuWIoAAAAASUVORK5CYII=" sizes="32x32">
 
     <style>
         #status {
-            display: inline-block;
-            vertical-align: top;
-            margin-top: 20px;
-            margin-left: 30px;
-            font-weight: bold;
-            color: rgb(120, 120, 120);
+            margin-bottom: 12px;
         }
 
         #progress {
-            height: 20px;
+            height: 12px;
             width: 300px;
+            max-width: 80vw;
+            accent-color: #ffd35c;
         }
 
-        #infobox {
-            color: white;
-            font-weight: bold;
-            padding: 12px 24px;
- /*           display: none; */
-            z-index: 999999;
-        }
         div.emscripten { text-align: center; }
         div.emscripten_border { border: 1px solid black; }
         div.thick_border { border: 4px solid black; }
@@ -238,8 +256,8 @@ function show_infobox() {
         body {
             font-family: arial;
             margin: 0;
-            padding: none;
-            background-color: #121212;
+            padding: 0;
+            background-color: #1f1c3d; /* SPLASH_BACKGROUND in engine/scenes/splashscene.py */
         }
 
         .topright{
@@ -275,44 +293,43 @@ function show_infobox() {
 
         html { overflow: hidden; }
 
-        /* Fullscreen splash container */
+        /* Fullscreen loading screen */
         #splash {
             position: fixed;
             inset: 0;
             display: flex;
-            flex-direction: column;
             align-items: center;
             justify-content: center;
-            color: white;
-            border: none;
-
-            /* Slight upward offset */
-            transform: translateY(-40px);
-
+            gap: 20px;
+            padding: 0 24px;
             z-index: 10;
         }
 
-        #medusa-logo {
-            display: flex;
-            flex-direction: column;   /* stack vertically */
-            align-items: center;      /* center horizontally */
-            justify-content: center;
-            text-align: center;
+        #loading-icon {
+            flex: none;
+            width: 96px;              /* 3x the art's 32px */
+            height: 96px;
+            image-rendering: pixelated;
+            animation: loading-spin 3s linear infinite;
         }
 
-        #medusa-logo h1 {
-            margin: 0 0 10px 0;       /* spacing between text and logo */
+        #splash.waiting { cursor: pointer; }
+        #splash.waiting #loading-icon { animation-play-state: paused; }
+
+        @keyframes loading-spin {
+            to { transform: rotate(360deg); }
         }
 
-        #medusa-logo img {
-            display: block;           /* removes inline spacing quirks */
-            width: 50%;
-            height: auto;
+        #loading {
+            color: #fff3d6;
+            font: bold 28px/1.3 Consolas, Menlo, "DejaVu Sans Mono", monospace;
         }
 
-        /* Ensure loading text sits below logo */
-        #transfer {
-            text-align: center;
+        /* Phones */
+        @media (max-width: 480px) {
+            #splash { gap: 14px; }
+            #loading-icon { width: 64px; height: 64px; }
+            #loading { font-size: 18px; }
         }
     </style>
 
@@ -332,19 +349,18 @@ function show_infobox() {
 <body>
 
     <div id="splash">
-        <div id="medusa-logo">
-            <h1 id="medusa-text">Medusa Engine</h1>
-            <img src="favicon.png"/>
-        </div>
+        <!-- engine/art/logo-icon.png, embedded so it shows up right away -->
+        <img id="loading-icon" alt="" width="96" height="96" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACeElEQVR4nLWXz0tVQRTHZx6Xlor4JBAEF4pGhYpgRps27QQFFy4ihBCe0F+QuJT6CwQvSCDRwoWg0K6NG/MHij8qUnIhiIFYRC5d+OTM61zOPZ4z8+ZpX5B7nfvefL7nx8zcZ00NKjbeL0vjv35/s7Fz2VrgbwbnxGcTS6PRJhJzSwK4lJ2QoUR7QCfCSegYAlFnpytmYXEnNzY81G2a7j4p+4zYatLMYaCBDw/d9ePzL2Ymna4AO2bddeFgLPfZ8dKrXCDeDBQ9NUaoT01Pt40xFSDVSH/JzK+lZW4iCcEhegl8+P0iu9/4vPfv2meM2c6A1ZhIfNFwOIVqejlaAb+bS1UjVIWbwH+uX5rOyQ4HQyA3EpLlA9jpGhygms4//cj9z6OfX0uvNWIScijBOUhSKPViCYos+lrhGK1kim9UCQWHVC08JORBOay06fAMQPQcfrbcI6z/uFJAlnIlkOCSHPzBewdFMDdEIVI5gstQUwb6+kJ/RgQBwVKlJvZPNt0fSDTAo29+FO1TFYK9y7Dt3h21BH9Xj9y1/nGrOM6jp/NwOCgXGjQjnG6++re9/nMNiPf4LEZWWoZQM0n7UwfZ/eHbBtEYijczfLerpdfsHm9ln4FlmGgvHJLAGJrwRSstYyq6HVv+ZTShZQH6A8rkA1M430eiz4JaXkwkOE+/ehaM9Jfc7kXrzSf3Nanv5AQT4lkgyb29TKVqKUIvJ/TwArCmgm8SXyZ84GrhILEJpRcJUN2zdnFn5KnGhuNw6AHehFZyxU1Ihwma4VAqakCCqwbQBN7zfULqaDom7StRP0x8gkm1umpR+lSI+fD/UHQGQLf58/wKYWCQ3ziuWIoAAAAASUVORK5CYII="/>
 
-        <div id="transfer">
-            <div class="emscripten" id="status">Loading...</div>
-            <div class="emscripten">
+        <div id="loading">
+            <!-- Download progress from pygbag, only shown when debugging -->
+            <div id="transfer" hidden>
+                <div id="status">Loading...</div>
                 <progress value="0" max="100" id="progress"></progress>
             </div>
-        </div>
 
-        <div id="infobox">Loading...</div>
+            <div id="infobox">Loading...</div>
+        </div>
     </div>
 
     <canvas class="emscripten" id="canvas"
