@@ -6,7 +6,7 @@ from engine.ecs import EntitySystem, Scene
 from engine.systems.renderer import RenderingSystem
 from game import assets
 from game.components.battlecomponents import BallComponent, BeetleComponent
-from game.course import BLUE, NONE, SUNK, DROWNED, HEIGHT
+from game.course import BLUE, SUNK, DROWNED, HEIGHT
 from game.holes import THUNDER, SPITTER
 from game.prefabs import ORDER_GROUND, ORDER_OVERLAY, ORDER_QUEEN, ORDER_DRIVER
 from game.systems.ballsystem import BLAST_RADIUS, COSTS
@@ -196,8 +196,11 @@ class OverlaySystem(EntitySystem):
         color = assets.CREAM if ready else assets.BAD
         # The line fades out part way, further along for easier handicaps
         shown = len(path) if scene.tutorial else min(max(int(len(path) * scene.lineShown), 3), len(path))
-        march = int(self.time * 14) % 3
-        for i in range(march, shown, 3):
+        for i in range(1, shown):
+            start, end = self.P(path[i - 1][0], path[i - 1][1] - path[i - 1][2]), self.P(path[i][0], path[i][1] - path[i][2])
+            pygame.draw.line(surface, (*color, 150 - 110 * i // shown), start, end)
+        march = int(self.time * 9) % 2
+        for i in range(march, shown, 2):
             x, y, height = path[i]
             size = 3 if i < shown * 0.6 else 2
             px, py = self.P(x, y - height)

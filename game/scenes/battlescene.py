@@ -1,9 +1,7 @@
 import math
 
 from engine.ecs import Scene
-from engine.systems.renderer import RenderingSystem
 from engine.systems.ui import UISystem
-from engine.tools.platform import IsHeadless
 from game import assets, prefabs, session
 from game.components.battlecomponents import CommanderComponent
 from game.course import Course, WIDTH, HEIGHT, BLUE, RED

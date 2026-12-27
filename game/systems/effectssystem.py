@@ -1,7 +1,6 @@
 import math
 import random
 
-import pygame
 
 from engine.ecs import EntitySystem, Scene
 from engine.systems.renderer import RenderingSystem

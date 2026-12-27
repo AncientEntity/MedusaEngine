@@ -256,7 +256,8 @@ class CombatSystem(EntitySystem):
             if structure.team == BLUE and structure.alarm <= 0:
                 structure.alarm = 7
                 SoundSystem.Play("alarm", 0.7)
-                scene.effects.Say(x + 10, y - 44, "Nest under attack!", assets.BAD, 10, 1.6)
+                if damage < 5:          # A holed ball has bigger words of its own
+                    scene.effects.Say(x + 10, y - 44, "Nest under attack!", assets.BAD, 10, 1.6)
             if structure.health <= 0:
                 structure.health = 0
                 scene.NestFell(structure)

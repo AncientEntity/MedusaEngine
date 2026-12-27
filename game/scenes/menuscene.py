@@ -12,7 +12,7 @@ from game.prefabs import ORDER_COURSE, ORDER_GROUND, ORDER_TEE
 from game.systems.ballsystem import ABOUT, BALL_NAMES, COSTS
 from game.systems.soundsystem import SoundSystem
 from game.systems.transitionsystem import TransitionSystem
-from game.ui import SetUpRenderer, ClickSystem, Group, CreateCanvas, BuildSettings, SCREEN_WIDTH, SCREEN_HEIGHT
+from game.ui import SetUpRenderer, ClickSystem, Group, CreateCanvas, BuildSettings, SCREEN_WIDTH
 
 
 class FireflySystem(EntitySystem):

@@ -55,7 +55,7 @@ HOLES = [
              ".....................R..................",
              "........................................",
              "........................................",
-         ], {"think": 4.6, "error": 0.075, "army": 7, "spite": 0.5, "income": 0.75}, tutorial=True),
+         ], {"think": 5.4, "error": 0.08, "army": 9, "spite": 0.45, "income": 0.68}, tutorial=True),
 
     Hole("duck", "Duck Pond", "Madam Puddle",
          ["Water swallows any ball that rolls in.",

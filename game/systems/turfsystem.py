@@ -3,7 +3,6 @@ import pygame
 from engine.components.rendering.spriterenderer import SpriteRenderer
 from engine.ecs import EntitySystem, Scene
 from game.course import WIDTH, HEIGHT, BLUE, RED, MOWN
-from game.holes import TILE
 
 MARGIN = 8      # The pictures reach this far past the course on each side
 NAMES = {BLUE: "blue", RED: "red", MOWN: "none"}

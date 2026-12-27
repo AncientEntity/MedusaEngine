@@ -3,7 +3,7 @@ import math
 from engine.components.rendering.spriterenderer import SpriteRenderer
 from engine.ecs import EntitySystem, Scene
 from game import assets, prefabs
-from game.components.battlecomponents import BallComponent, BeetleComponent, CupComponent
+from game.components.battlecomponents import BallComponent, CupComponent
 from game.course import Roll, STEP, ROLLING, RESTED, SUNK, DROWNED, RUNNER_GLIDE, BLOCK_SLOW, BLUE
 from game.holes import RUNNER, BROOD, SPITTER, THUNDER, BALL_ORDER
 from game.systems.soundsystem import SoundSystem
