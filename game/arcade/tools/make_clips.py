@@ -14,6 +14,7 @@ FRAMES, EVERY = 40, 6   # 4 seconds at 10 frames a second
 
 # start: frame recording begins. crop: part of the window to show. keys: (frame, key, frames held), or (frame, x, y) to click.
 # aim: (frame, x, y) points for the mouse to glide between.
+# scene: module:Class to start in, inside the game's folder. onBeat: (frame, key) to tap the key on every beat from then on.
 SCRIPTS = {
     "flipcrawl": dict(start=430, crop=(270, 570, 660, 367), keys=[(60, "return", 5), (230, "return", 5), (400, "space", 5)]
                       + [(470 + i * 34, "a" if i % 2 else "d", 14) for i in range(8)]),
@@ -30,6 +31,9 @@ SCRIPTS = {
                      + [(290 + i * 24, 192 + 56 * c + 28, 84 + 56 * r + 28) for i, (c, r) in enumerate(
                          [(4, 3), (6, 5), (8, 3), (10, 5), (12, 3), (5, 6), (7, 2), (9, 6), (11, 2)])] + [(560, "return", 5)]),
     "tinyfactory": dict(start=240, crop=(20, 212, 486, 270), keys=[]),   # The factory behind the title screen
+    "jellylinks": dict(start=204, crop=(200, 170, 960, 533), scene="scenes.holescene:HoleScene", keys=[(220, "space", 5), (262, "space", 5)]),
+    "noisecomplaint": dict(start=420, crop=(290, 160, 640, 356), scene="scenes.fightscene:FightScene", keys=[(150, "d", 110)], onBeat=(300, "j")),
+    "undermost": dict(start=90, crop=(440, 230, 810, 450), keys=[]),   # The town behind the title screen
 }
 
 
@@ -52,8 +56,24 @@ def Record(key):
     strip = pygame.Surface((SIZE[0], SIZE[1] * FRAMES))
     count = 0
 
+    game = importlib.import_module(f"game.{key}.bulletgame").BulletGame()
+    if "scene" in script:
+        module, name = script["scene"].split(":")
+        game.startingScene = getattr(importlib.import_module(f"game.{key}.{module}"), name)
+    lastBeat = 0
+
+    def TapOnBeat(frame, beatKey):
+        nonlocal lastBeat
+        from game.noisecomplaint.rhythm import conductor
+        if int(conductor.beat) != lastBeat:
+            lastBeat = int(conductor.beat)
+            actions.setdefault(frame, []).append((pygame.KEYDOWN, beatKey))
+            actions.setdefault(frame + 5, []).append((pygame.KEYUP, beatKey))
+
     def OnFrame(engine, frame):
         nonlocal count
+        if "onBeat" in script and frame >= script["onBeat"][0]:
+            TapOnBeat(frame, script["onBeat"][1])
         for (start, x, y), (end, x2, y2) in zip(script.get("aim", []), script.get("aim", [])[1:]):
             if start <= frame <= end:
                 t = (frame - start) / (end - start)
@@ -71,7 +91,7 @@ def Record(key):
             count += 1
         return count == FRAMES
 
-    harness.RunEngine(importlib.import_module(f"game.{key}.bulletgame").BulletGame(), OnFrame)
+    harness.RunEngine(game, OnFrame)
     pygame.image.save(strip, f"game/arcade/art/clip_{key}.png")
     print("Recorded", key)
 

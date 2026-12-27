@@ -47,6 +47,8 @@ def _Switch(gameEngine, key):
     if pygame.mixer.get_init():
         pygame.mixer.stop()
         pygame.mixer.set_reserved(0)
+        pygame.mixer.music.stop()     # Not one of the channels
+        pygame.mixer.music.unload()
     if Launcher.current != ARCADE:
         _Forget(Launcher.current)
     Launcher.current = key

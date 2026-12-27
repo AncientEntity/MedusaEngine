@@ -13,7 +13,8 @@ from game.arcade.settings import CABINET_H, CABINET_W, SCALE, VIEW_H, VIEW_W
 ART = "game/arcade/art/"
 AUDIO = "game/arcade/audio/"
 CABINET = (CABINET_W, CABINET_H)
-SCROLL_EDGE = 0.12       # The view is at the end of the room when the mouse is this close to that side of the window.
+SCROLL_EDGE = 0.15       # The room scrolls while the mouse is in this much of the window, at either side.
+SCROLL_SPEED = 560       # At the very edge. Slower further in.
 SCREEN = pygame.Rect(6, 34, 72, 40)     # The hole in the cabinet. Clips are drawn into it at the window's resolution.
 CLIP = (SCREEN.w * SCALE, SCREEN.h * SCALE)
 CLIP_FPS = 10
@@ -41,6 +42,7 @@ class SelectorSystem(EntitySystem):
         self.launchTime = None    # Seconds since a game was chosen
         self.asking = False       # The "leave?" prompt is open
         self.camera = 0.0         # Left edge of the view
+        self._scroll = 0.0        # Speed of the view, while the mouse is moving it
         self._usingMouse = False  # Otherwise the view follows the selected cabinet
         self._mouse = None
         self._mouseHeld = True    # A click that began in another game doesn't count here
@@ -101,19 +103,34 @@ class SelectorSystem(EntitySystem):
             self._UpdatePrompt()
         else:
             self._UpdateMenu()
-        self.camera += (self._CameraTarget() - self.camera) * min(1, dt * 7)
+        self._MoveCamera(dt)
         for cabinet in self.cabinets:
             target = 1.0 if cabinet.index == self.selected else 0.0
             cabinet.focus += (target - cabinet.focus) * min(1, dt * 14)
         self._Draw()
 
-    def _CameraTarget(self):
+    def _MoveCamera(self, dt):
         if self.asking or self.launchTime is not None:
-            return self.camera
+            self._scroll = 0.0
+        elif self._usingMouse:
+            self._scroll += (self._EdgeSpeed() - self._scroll) * min(1, dt * 14)
+            self.camera = max(0.0, min(ROOM_W - VIEW_W, self.camera + self._scroll * dt))
+        else:
+            self._scroll = 0.0
+            self.camera += (self._CameraTarget() - self.camera) * min(1, dt * 7)
+
+    def _EdgeSpeed(self):
+        """0 unless the mouse is at the left or right of the window, so the view stays where it was left."""
+        if self._mouseHeld or not pygame.mouse.get_focused():
+            return 0.0
+        edge = VIEW_W * SCROLL_EDGE
+        x = self._mouse[0]
+        depth = max(0.0, x - (VIEW_W - edge)) - max(0.0, edge - x)
+        return max(-1.0, min(1.0, depth / edge)) * SCROLL_SPEED
+
+    def _CameraTarget(self):
+        """Puts the selected cabinet in the middle."""
         furthest = ROOM_W - VIEW_W
-        if self._usingMouse:
-            across = (self._mouse[0] / VIEW_W - SCROLL_EDGE) / (1 - SCROLL_EDGE * 2)
-            return max(0.0, min(1.0, across)) * furthest
         chosen = next((c for c in self.cabinets if c.index == self.selected), None)
         middle = chosen.parentEntity.position[0] + CABINET[0] / 2 if chosen else VIEW_W / 2
         return max(0.0, min(furthest, middle - VIEW_W / 2))
@@ -128,7 +145,7 @@ class SelectorSystem(EntitySystem):
             self._Select((self.selected - 1) % len(self.cabinets))
         elif self._AnyKey(pygame.K_RIGHT, pygame.K_d):
             self._Select((self.selected + 1) % len(self.cabinets))
-        for cabinet in self.cabinets:
+        for cabinet in self.cabinets[:9]:
             if Input.KeyDown(pygame.K_1 + cabinet.index):
                 self._Select(cabinet.index)
         if self.selected != before:

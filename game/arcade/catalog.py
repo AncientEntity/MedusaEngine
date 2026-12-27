@@ -45,6 +45,21 @@ def _TinyFactory():
     return BulletGame
 
 
+def _JellyLinks():
+    from game.jellylinks.bulletgame import BulletGame
+    return BulletGame
+
+
+def _NoiseComplaint():
+    from game.noisecomplaint.bulletgame import BulletGame
+    return BulletGame
+
+
+def _Undermost():
+    from game.undermost.bulletgame import BulletGame
+    return BulletGame
+
+
 class Entry:
     def __init__(self, key, load, title, genres, pitch, color):
         self.key = key         # Folder in game/, and the name of its clip in game/arcade/art
@@ -64,6 +79,9 @@ CATALOG = [
     Entry("leadthemhome", _LeadThemHome, "Lead Them Home", "Lighthouse + Horror", "Ships follow your light. So does everything else.", (228, 214, 166)),
     Entry("keeptime", _KeepTime, "Keep Time", "Music + Tower Defense", "Your melody is your defence. Write it well.", (236, 122, 180)),
     Entry("tinyfactory", _TinyFactory, "Tiny Factory", "Factory + Survival", "Lay belts and fill orders before a generator jams.", (92, 150, 240)),
+    Entry("jellylinks", _JellyLinks, "Jelly Links", "Mini Golf + Critters", "Putt into every critter. The last one is the hole.", (92, 220, 214)),
+    Entry("noisecomplaint", _NoiseComplaint, "Noise Complaint", "Rhythm + Fighting", "It's 3 AM. Beat your neighbours, on the beat.", (255, 150, 70)),
+    Entry("undermost", _Undermost, "Undermost", "Mining + City Builder", "The magma is rising. Dig up, and bring the town.", (222, 104, 60)),
 ]
 
 ROOM_W = max(VIEW_W, MARGIN * 2 + CABINET_W + SPACING * (len(CATALOG) - 1))

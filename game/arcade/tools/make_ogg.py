@@ -37,10 +37,11 @@ def Convert(library, source, target):
             raise ValueError(f"{source} isn't 16 bit")
         rate, channels = file.getframerate(), file.getnchannels()
         samples = np.frombuffer(file.readframes(file.getnframes()), "<i2").reshape(-1, channels)
-    if rate == 22050 and len(samples) % 1024 == 0:
-        # SDL loses the last 512 frames when it resamples an .ogg of exactly this kind of length, so loops would skip.
-        doubled = np.fft.irfft(np.fft.rfft(samples, axis=0), len(samples) * 2, axis=0) * 2
-        rate, samples = 44100, np.clip(doubled, -32768, 32767).round().astype("<i2")
+    if rate == 32000 or rate == 22050 and len(samples) % 1024 == 0:
+        # SDL loses the end of these when it resamples the .ogg, so loops would skip and drift off the beat.
+        length = round(len(samples) * 44100 / rate)
+        resampled = np.fft.irfft(np.fft.rfft(samples, axis=0), length, axis=0) * (length / len(samples))
+        rate, samples = 44100, np.clip(resampled, -32768, 32767).round().astype("<i2")
     samples = np.ascontiguousarray(samples)
     info = Info(0, rate, channels, OGG_VORBIS)
     output = library.sf_open(str(target).encode(), WRITE, ctypes.byref(info))
