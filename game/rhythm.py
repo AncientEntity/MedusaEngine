@@ -67,7 +67,7 @@ class Conductor:
     # --- Clock ---
     def Tick(self):
         now = time.perf_counter()
-        self.realDelta = now - self._last
+        self.realDelta = max(0.0, now - self._last)
         self._last = now
         self.delta = 0.0
         self.stalled = False

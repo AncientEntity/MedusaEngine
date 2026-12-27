@@ -1,0 +1,37 @@
+import pygame
+
+from engine.components.rendering.spriterenderer import SpriteRenderer
+from engine.ecs import Scene
+from game import assets
+from game.systems.conductorsystem import ConductorSystem
+from game.systems.effects import EffectsSystem
+from game.systems.menusystem import MenuSystem
+from game.systems.rendering import CanvasComponent, CanvasRenderingSystem
+from game.systems.transition import TransitionSystem
+
+
+class BaseScene(Scene):
+    """The systems every screen shares. Subclasses pass their own logic systems and build entities in Build()."""
+    def __init__(self, name, track, systems=(), restart=False):
+        super().__init__()
+        self.name = name
+        self.transition = TransitionSystem()
+        self.effects = EffectsSystem()
+        self.renderer = CanvasRenderingSystem()
+        self.systems = [ConductorSystem(track, restart), *systems, MenuSystem(), self.effects, self.transition, self.renderer]
+
+    def Init(self):
+        # Sprites need the display and the renderer keeps its size from the last scene, so nothing earlier than this.
+        pygame.mixer.set_num_channels(24)
+        assets.PreloadSfx()
+        self.Build()
+        super().Init()
+
+    def Build(self):
+        pass
+
+    def Canvas(self, name, draw, order=0):
+        return self.CreateEntity(name, [0, 0], [CanvasComponent(draw, order)])
+
+    def Backdrop(self, room, position=(0, 0)):
+        return self.CreateEntity("Room", list(position), [SpriteRenderer(assets.Room(room), -10)])

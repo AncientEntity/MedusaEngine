@@ -29,7 +29,7 @@ class Opponent:
         self.key, self.name, self.flat, self.room, self.track = key, name, flat, room, track
         self.hp = kw.get("hp", 110)
         self.damage = kw.get("damage", 8)
-        self.reach = kw.get("reach", 74)
+        self.reach = kw.get("reach", 80)
         self.guard = kw.get("guard", ((1, 0, 0), (1, 1, 0)))    # Per round: weights for no guard, high guard, low guard
         self.phrases = kw.get("phrases", ())                    # Per round
         self.reward = kw.get("reward")
@@ -47,7 +47,7 @@ O4, O3 = "oooooooo", "oooooo"
 OPPONENTS = [
     Opponent("pillow", "PILLOW", "1A", "bedroom", "practice", hp=9999, damage=0, color=(190, 206, 240)),
     Opponent(
-        "gertrude", "GERTRUDE", "2B", "gertrude", "polka", hp=112, damage=8, color=(232, 150, 200), reward="stomp",
+        "gertrude", "GERTRUDE", "2B", "gertrude", "polka", hp=210, damage=7, color=(232, 150, 200), reward="stomp",
         guard=((3, 1, 0), (1, 1, 1)),
         blurb="84. HARD OF HEARING. SOFT ON POLKA.", noise="POLKA, 112 BPM",
         phrases=(
@@ -55,11 +55,11 @@ OPPONENTS = [
             [["H...L...", "H.H.L...", O4], ["L...H.H.", O4], ["H..H..L.", O4], ["....G...", O4]],
         ),
         intro=(("nod", "IT'S 3 AM, GERTRUDE. THE POLKA. PLEASE."), ("gertrude", "THE WHAT, DEAR? THE PARKA?"),
-               ("nod", "TURN IT DOWN!"), ("gertrude", "OH, YOU WANT TO *DANCE*!")),
+               ("nod", "TURN IT DOWN!"), ("gertrude", "OH, YOU WANT TO DANCE!")),
         defeat="YOU'VE A LOVELY SENSE OF RHYTHM, DEAR. TAKE MY OOM-PAH-PAH.",
         victory="AND ONE AND TWO, AND BACK TO BED WITH YOU."),
     Opponent(
-        "kevin", "DJ KEVIN", "3C", "kevin", "techno", hp=132, damage=9, color=(88, 240, 180), reward="drop",
+        "kevin", "DJ KEVIN", "3C", "kevin", "techno", hp=260, damage=8, color=(88, 240, 180), reward="drop",
         guard=((2, 1, 1), (1, 2, 2)),
         blurb="THROWS RECORDS. LIVES FOR THE OFF-BEAT.", noise="TECHNO, 126 BPM",
         phrases=(
@@ -71,7 +71,7 @@ OPPONENTS = [
         defeat="...THAT WAS THE CLEANEST DROP I EVER HEARD. IT'S YOURS.",
         victory="UNSUBSCRIBED! NEXT TRACK!"),
     Opponent(
-        "bill", "BILL", "4A", "bill", "diy", hp=158, damage=13, color=(252, 200, 56), reward="demolition", reach=82,
+        "bill", "BILL", "4A", "bill", "diy", hp=300, damage=10, color=(252, 200, 56), reward="demolition", reach=88,
         guard=((2, 1, 1), (1, 1, 1)),
         blurb="IT'S ONLY A SHELF. IT HAS BEEN SIX WEEKS.", noise="DRILLING, 104 BPM",
         phrases=(
@@ -83,7 +83,7 @@ OPPONENTS = [
         defeat="FAIR PLAY. SOLID CONSTRUCTION, THAT. YOU'LL WANT MY DEMOLITION.",
         victory="MEASURE TWICE, HIT ONCE."),
     Opponent(
-        "vibrato", "MME VIBRATO", "5D", "vibrato", "waltz", hp=156, damage=11, color=(250, 120, 140), reward="lullaby",
+        "vibrato", "MME VIBRATO", "5D", "vibrato", "waltz", hp=300, damage=9, color=(250, 120, 140), reward="lullaby",
         guard=((2, 1, 1), (1, 2, 2)),
         blurb="COUNTS IN THREES. BREAKS WINDOWS.", noise="OPERA, 138 BPM, IN 3/4",
         phrases=(
@@ -95,7 +95,7 @@ OPPONENTS = [
         defeat="BRAVA... SUCH PHRASING! I GIVE YOU MY LULLABY. IT IS, SADLY, QUIET.",
         victory="ENCORE! ENCORE! OH, SHE IS ASLEEP. RUDE."),
     Opponent(
-        "clock", "YOUR ALARM CLOCK", "1A", "bedroom", "alarm", hp=178, damage=12, color=(255, 110, 100),
+        "clock", "YOUR ALARM CLOCK", "1A", "bedroom", "alarm", hp=350, damage=10, color=(255, 110, 100),
         guard=((1, 1, 1), (1, 2, 2)),
         blurb="SILENCE AT LAST. AND THEN, 7:00.", noise="BEEPING, 144 BPM",
         phrases=(

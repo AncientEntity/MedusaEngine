@@ -11,7 +11,6 @@ _ASCII = """
 7F4141221C 7F49494941 7F09090901 3E4149497A 7F0808087F 00417F4100 2040413F01 7F08142241 7F40404040 7F020C027F 7F0408107F 3E4141413E
 7F09090906 3E4151215E 7F09192946 4649494931 01017F0101 3F4040403F 1F2040201F 3F4038403F 6314081463 0708700807 6151494543
 """
-_EXTRA = {"^": "0804020408", "~": "0201020402"}      # Unused shapes stand in for symbols below
 
 GLYPHS = {}
 for _i, _hex in enumerate(_ASCII.split()):
@@ -28,6 +27,8 @@ def _Trim(columns):
 
 
 GLYPHS = {c: (_Trim(g) if c != " " else [0, 0, 0]) for c, g in GLYPHS.items()}
+GLYPHS["\x01"] = [0x3E] * 4      # A full and an empty block, for sliders
+GLYPHS["\x02"] = [0x3E, 0x22, 0x22, 0x3E]
 _cache = {}
 
 
